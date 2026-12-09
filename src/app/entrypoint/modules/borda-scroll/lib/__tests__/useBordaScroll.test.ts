@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 import { useBordaConfig } from '@/app/entrypoint';
 
@@ -23,6 +23,36 @@ function mockRect(
 
 	return element;
 }
+
+/** Stubs `requestAnimationFrame`, `cancelAnimationFrame`, and `window.scrollTo` for scroll animation tests. */
+function mockScrollAnimation() {
+	const frames: FrameRequestCallback[] = [];
+
+	const requestSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+		frames.push(cb);
+
+		return frames.length;
+	});
+
+	const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+	const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+	return { frames, requestSpy, cancelSpy, scrollSpy };
+}
+
+/** Stubs `window.matchMedia` to report the given reduced-motion preference. */
+function mockReducedMotion(matches: boolean) {
+	Object.defineProperty(window, 'matchMedia', {
+		configurable: true,
+		writable: true,
+		value: vi.fn().mockReturnValue({ matches })
+	});
+}
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	Reflect.deleteProperty(window, 'matchMedia');
+});
 
 describe('useBordaScroll', () => {
 	describe('enabled state', () => {
@@ -206,6 +236,201 @@ describe('useBordaScroll', () => {
 			expect(scrollSpy).not.toHaveBeenCalled();
 
 			scrollSpy.mockRestore();
+		});
+
+		it('should keep isScrolling true when an earlier scrollTo is superseded by a newer one', async () => {
+			const { frames } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 300
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const targetA = mockRect(document.createElement('div'), {
+				top: 1200,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			const targetB = mockRect(document.createElement('div'), {
+				top: 2000,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			const first = api.scrollTo(targetA);
+			const second = api.scrollTo(targetB);
+
+			/** First promise resolves immediately on cancel, but the second scroll is still active. */
+			await first;
+
+			expect(api.isScrolling).toBe(true);
+
+			/** Drive the second scroll's rAF ticks to completion. */
+			frames.at(-1)?.(100);
+			frames.at(-1)?.(450);
+
+			await second;
+
+			expect(api.isScrolling).toBe(false);
+		});
+
+		it('should cancel programmatic scroll on user wheel input when unlocked', async () => {
+			const { cancelSpy } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 300,
+					isLocked: false
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const target = mockRect(document.createElement('div'), {
+				top: 1500,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			const pending = api.scrollTo(target);
+
+			expect(api.isScrolling).toBe(true);
+
+			window.dispatchEvent(new Event('wheel'));
+
+			await pending;
+
+			expect(api.isScrolling).toBe(false);
+			expect(cancelSpy).toHaveBeenCalled();
+		});
+
+		it('should cancel programmatic scroll on user touchstart input when unlocked', async () => {
+			const { cancelSpy } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 300,
+					isLocked: false
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const target = mockRect(document.createElement('div'), {
+				top: 1500,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			const pending = api.scrollTo(target);
+
+			window.dispatchEvent(new Event('touchstart'));
+
+			await pending;
+
+			expect(api.isScrolling).toBe(false);
+			expect(cancelSpy).toHaveBeenCalled();
+		});
+
+		it('should not cancel programmatic scroll on user wheel input when locked', async () => {
+			const { frames, cancelSpy } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 300,
+					isLocked: true
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const target = mockRect(document.createElement('div'), {
+				top: 1500,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			const pending = api.scrollTo(target);
+
+			window.dispatchEvent(new Event('wheel'));
+
+			expect(api.isScrolling).toBe(true);
+			expect(cancelSpy).not.toHaveBeenCalled();
+
+			frames.at(-1)?.(0);
+			frames.at(-1)?.(350);
+
+			await pending;
+
+			expect(api.isScrolling).toBe(false);
+		});
+
+		it('should jump immediately without rAF when prefers-reduced-motion is active', async () => {
+			mockReducedMotion(true);
+			const { requestSpy, scrollSpy } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 300
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const target = mockRect(document.createElement('div'), {
+				top: 1500,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			await api.scrollTo(target);
+
+			expect(scrollSpy).toHaveBeenCalledOnce();
+			expect(requestSpy).not.toHaveBeenCalled();
+			expect(api.isScrolling).toBe(false);
+		});
+
+		it('should clamp negative scroll targets to zero', async () => {
+			const { scrollSpy } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 0,
+					offset: {
+						x: -500,
+						y: -500
+					}
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const target = mockRect(document.createElement('div'), {
+				top: -100,
+				left: -100,
+				width: 100,
+				height: 40
+			});
+
+			await api.scrollTo(target);
+
+			expect(scrollSpy).not.toHaveBeenCalled();
 		});
 	});
 
