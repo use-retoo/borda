@@ -1,5 +1,20 @@
 # Changelog
 
+# [0.4.0](https://github.com/use-retoo/borda/compare/v0.2.1...v0.4.0) (2026-12-09)
+
+### Bug Fixes
+
+* **build:** guard Svelte init_operations for SSR imports ([0f2c455](https://github.com/use-retoo/borda/commit/0f2c455767e9a6e241b3847218ce46832f6523eb))
+* **overlay:** sync spotlight transitions, prevent scrollbars, and snap anchoring switches ([c2d6b55](https://github.com/use-retoo/borda/commit/c2d6b5509ce528d6cb311d2b1ddb86d0b8fae960))
+* **playground:** restore borda styles import and svelte config in dev ([fcf36d3](https://github.com/use-retoo/borda/commit/fcf36d389c53a1823afb7b85f528743081f5fddc))
+* **scroll:** improve rAF scroll timing, race guard, and user interrupt handling ([815cc37](https://github.com/use-retoo/borda/commit/815cc3743d1f7ece837bd8ee77e06a089d3ee3c4))
+* **tooltip:** smooth glide transitions, single-pass arrow layout, and step sync ([d6dd5e9](https://github.com/use-retoo/borda/commit/d6dd5e9e6fdd2b7987922e41bf0578da5dd35176))
+
+### Features
+
+* **animation:** respect prefers-reduced-motion and support per-phase flags ([5cdc92a](https://github.com/use-retoo/borda/commit/5cdc92a4348c7610da18c0fe3445c78848560864))
+* **custom-element:** make element registration and lookup SSR-safe ([c14121c](https://github.com/use-retoo/borda/commit/c14121c2692eb42676ae7fb615369aeae8af6bf7))
+
 # [0.3.0](https://github.com/use-retoo/borda/compare/v0.2.1...v0.3.0) (2026-12-09)
 
 ### Bug Fixes
