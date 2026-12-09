@@ -13,14 +13,24 @@ import type { UseViewportSizeReturns } from '../types';
  * @returns Reactive `width` and `height` of the current viewport.
  */
 export default function useViewportSize(): UseViewportSizeReturns {
-	let width = $state(isBrowser ? window.innerWidth : 0);
+	let width = $state(isBrowser ? getViewportWidth() : 0);
 
-	let height = $state(isBrowser ? window.innerHeight : 0);
+	let height = $state(isBrowser ? getViewportHeight() : 0);
 
-	/** Reads the current viewport size from `window` into the reactive state. */
+	/** Reads the layout viewport width (excluding vertical scrollbar track). */
+	function getViewportWidth(): number {
+		return document.documentElement.clientWidth || window.innerWidth;
+	}
+
+	/** Reads the layout viewport height (excluding horizontal scrollbar track). */
+	function getViewportHeight(): number {
+		return document.documentElement.clientHeight || window.innerHeight;
+	}
+
+	/** Reads the current layout viewport size into the reactive state. */
 	function readSize() {
-		width = window.innerWidth;
-		height = window.innerHeight;
+		width = getViewportWidth();
+		height = getViewportHeight();
 	}
 
 	$effect(() => {

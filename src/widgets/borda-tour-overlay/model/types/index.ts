@@ -12,6 +12,12 @@ export interface BordaTourOverlayComponentStyles {
 	backdrop: ComponentStyles;
 }
 
+/** Transition settings consumed by the overlay widget. */
+export interface BordaTourOverlayAnimation {
+	transitionDuration: number;
+	easing: string;
+}
+
 /** Props for the BordaTourOverlay widget. */
 export interface BordaTourOverlayProps {
 	id: string;
@@ -19,6 +25,8 @@ export interface BordaTourOverlayProps {
 	padding: number;
 	borderRadius: number;
 	isAnimated: boolean;
+	/** Transition timings/easing. Pass `false` to disable spotlight transitions. */
+	animation: BordaTourOverlayAnimation | false;
 	hasCloseOnBackdropClick: boolean;
 	aria: Partial<ComponentAriaProps>;
 	customClasses: Partial<BordaTourOverlayComponentClasses>;
@@ -44,6 +52,8 @@ export interface BordaTourOverlayRef {
 /** Props accepted by the overlay spotlight hook. */
 export interface UseOverlayProps {
 	getTargetElement: () => HTMLElement | null;
+	getOverlayElement?: () => SVGSVGElement | null;
+	getBackdropElement?: () => SVGPathElement | null;
 	getBorderRadius: () => number;
 	getPadding: () => number;
 	getIsAnimated: () => boolean;
@@ -51,6 +61,15 @@ export interface UseOverlayProps {
 
 /** CSS `position` the overlay SVG is rendered with, chosen by the target's anchoring. */
 export type BordaOverlayCssPosition = 'absolute' | 'fixed';
+
+/** Geometry of the rounded-rectangle spotlight cutout in overlay SVG coordinates. */
+export interface BordaOverlaySpotlightRect {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	r: number;
+}
 
 /** Reactive state returned by the overlay spotlight hook. */
 export interface UseOverlayReturns {
@@ -67,4 +86,6 @@ export interface UseOverlayReturns {
 	width: number;
 	/** Height of the backdrop (used as SVG `height` attribute). */
 	height: number;
+	/** Clears the active transition state once the CSS `transitionend`/`transitioncancel` settles. */
+	finishTransition: () => void;
 }
