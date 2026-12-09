@@ -1,9 +1,6 @@
-import type { UseFocusTrapProps } from '../types';
+import { FOCUSABLE_SELECTOR } from '../constants';
 
-/** CSS selector matching natively focusable / tabbable elements. */
-const FOCUSABLE_SELECTOR = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]'].join(
-	','
-);
+import type { UseFocusTrapProps } from '../types';
 
 /**
  * Traps keyboard focus inside a container and restores it on teardown.
@@ -15,6 +12,9 @@ const FOCUSABLE_SELECTOR = ['a[href]', 'button', 'input', 'select', 'textarea', 
  */
 export default function useFocusTrap({ getContainer }: UseFocusTrapProps): void {
 	let previouslyFocused: HTMLElement | null = null;
+
+	/** Guards against re-entrant `focusin` fired by our own `.focus()` call. */
+	let isFocusing = false;
 
 	/**
 	 * Reports whether an element is rendered (has layout boxes).
@@ -40,9 +40,6 @@ export default function useFocusTrap({ getContainer }: UseFocusTrapProps): void 
 				!element.hasAttribute('disabled') && element.tabIndex !== -1 && isVisible(element)
 		);
 	}
-
-	/** Guards against re-entrant `focusin` fired by our own `.focus()` call. */
-	let isFocusing = false;
 
 	/**
 	 * Moves focus to the first focusable descendant, falling back to the container.
