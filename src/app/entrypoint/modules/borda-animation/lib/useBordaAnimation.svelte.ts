@@ -1,3 +1,5 @@
+import { resolveIsAnimationEnabled } from '@/shared/utils';
+
 import { DEFAULT_OVERLAY_ANIMATION, DEFAULT_TOOLTIP_ANIMATION } from '../constants';
 
 import type { UseBordaConfigReturns } from '../../../model';
@@ -19,7 +21,7 @@ export default function useBordaAnimation(config: UseBordaConfigReturns): UseBor
 
 	const overrides: Partial<BordaAnimationConfig> = $derived(animation ? animation : {});
 
-	const isEnabled = $derived(animation !== false && overrides.isEnabled !== false);
+	const isEnabled = $derived(resolveIsAnimationEnabled(animation));
 
 	const tooltip: BordaTooltipAnimation = $derived({
 		...DEFAULT_TOOLTIP_ANIMATION,
