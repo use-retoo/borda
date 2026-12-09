@@ -12,6 +12,8 @@ import type { UseAnimatorProps, UseAnimatorReturns } from '../types';
 export default function useAnimator({
 	getIsHidden,
 	getIsAnimated,
+	getIsEnterAnimated,
+	getIsExitAnimated,
 	classNames
 }: UseAnimatorProps): UseAnimatorReturns {
 	let hasBeenVisible = $state(false);
@@ -20,11 +22,15 @@ export default function useAnimator({
 
 	const isAnimated = $derived(getIsAnimated());
 
+	const isEnterAnimated = $derived(getIsEnterAnimated ? getIsEnterAnimated() : isAnimated);
+
+	const isExitAnimated = $derived(getIsExitAnimated ? getIsExitAnimated() : isAnimated);
+
 	const isHidden = $derived(getIsHidden());
 
-	const hasShownAnimation = $derived(isAnimated && !isHidden && hasBeenHidden);
+	const hasShownAnimation = $derived(isEnterAnimated && !isHidden && hasBeenHidden);
 
-	const hasHiddenAnimation = $derived(isAnimated && isHidden && hasBeenVisible);
+	const hasHiddenAnimation = $derived(isExitAnimated && isHidden && hasBeenVisible);
 
 	const classes = $derived(buildClasses());
 
