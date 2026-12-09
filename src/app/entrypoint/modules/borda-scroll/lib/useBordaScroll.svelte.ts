@@ -1,6 +1,6 @@
 import { useAxisTarget } from '@/shared/lib/axis-target';
 import { useScrollEasing } from '@/shared/lib/scroll-easing';
-import { isBrowser } from '@/shared/utils';
+import { isBrowser, resolveIsAnimationEnabled } from '@/shared/utils';
 
 import { DEFAULT_SCROLL_CONFIG } from '../constants';
 
@@ -28,6 +28,12 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 
 	let activeAnimation: BordaActiveScrollAnimation | null = null;
 
+	let scrollToken = 0;
+
+	const scrollEasing = useScrollEasing({ getEasing: () => scrollConfig.easing });
+
+	const axisTarget = useAxisTarget();
+
 	const rawScrollConfig = $derived(config.getConfig().scroll);
 
 	const isScrollEnabled = $derived(rawScrollConfig !== false);
@@ -36,16 +42,12 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 
 	const scrollConfig = $derived(mergeScrollConfig(scrollOverrides));
 
-	const scrollEasing = useScrollEasing({ getEasing: () => scrollConfig.easing });
-
 	const animation = $derived(config.getConfig().animation);
 
-	const isAnimationEnabled = $derived(animation !== false && animation?.isEnabled !== false);
+	const isAnimationEnabled = $derived(resolveIsAnimationEnabled(animation));
 
 	/** The global animation switch is the master one — when off, the scroll jumps instantly. */
 	const effectiveDuration = $derived(isAnimationEnabled ? scrollConfig.duration : 0);
-
-	const axisTarget = useAxisTarget();
 
 	const isLocked = $derived(isScrollEnabled && scrollConfig.isLocked);
 
@@ -121,23 +123,27 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 	 * @returns The destination document scroll offsets.
 	 */
 	function resolveScrollTargets(rect: BordaScrollRect): { targetX: number; targetY: number } {
-		const targetX =
+		const targetX = Math.max(
+			0,
 			axisTarget.resolve(
 				window.scrollX,
 				window.innerWidth,
 				rect.left,
 				rect.width,
 				scrollConfig.inline
-			) + (scrollConfig.offset.x ?? 0);
+			) + (scrollConfig.offset.x ?? 0)
+		);
 
-		const targetY =
+		const targetY = Math.max(
+			0,
 			axisTarget.resolve(
 				window.scrollY,
 				window.innerHeight,
 				rect.top,
 				rect.height,
 				scrollConfig.block
-			) + (scrollConfig.offset.y ?? 0);
+			) + (scrollConfig.offset.y ?? 0)
+		);
 
 		return { targetX, targetY };
 	}
@@ -196,23 +202,49 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 			}
 
 			const easing = scrollEasing.easingFunction;
-			const startTime = performance.now();
+
+			let startTime: number | null = null;
 
 			let frameId: number | null = null;
+
 			let cancelled = false;
 
-			activeAnimation = {
-				cancel() {
-					cancelled = true;
-					if (frameId !== null) window.cancelAnimationFrame(frameId);
-					resolve();
-				}
+			const detachUserInterrupt = () => {
+				window.removeEventListener('wheel', onUserInterrupt);
+				window.removeEventListener('touchstart', onUserInterrupt);
 			};
+
+			const cancel = () => {
+				if (cancelled) return;
+				cancelled = true;
+
+				detachUserInterrupt();
+
+				if (frameId !== null) window.cancelAnimationFrame(frameId);
+				frameId = null;
+
+				if (activeAnimation?.cancel === cancel) activeAnimation = null;
+
+				resolve();
+			};
+
+			const onUserInterrupt = () => {
+				cancel();
+			};
+
+			if (!isLocked) {
+				window.addEventListener('wheel', onUserInterrupt, { passive: true });
+				window.addEventListener('touchstart', onUserInterrupt, { passive: true });
+			}
+
+			activeAnimation = { cancel };
 
 			const tick = (now: number) => {
 				if (cancelled) return;
 
-				const progress = Math.min((now - startTime) / effectiveDuration, 1);
+				if (startTime === null) startTime = now;
+
+				const progress = Math.max(0, Math.min((now - startTime) / effectiveDuration, 1));
 				const easedProgress = easing(progress);
 
 				window.scrollTo(startX + deltaX * easedProgress, startY + deltaY * easedProgress);
@@ -223,7 +255,10 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 				}
 
 				frameId = null;
-				activeAnimation = null;
+
+				detachUserInterrupt();
+
+				if (activeAnimation?.cancel === cancel) activeAnimation = null;
 
 				resolve();
 			};
@@ -237,6 +272,8 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 		tooltipRect: BordaScrollRect | null = null
 	): Promise<void> {
 		if (!isBrowser || !isScrollEnabled || !target) return;
+
+		const token = ++scrollToken;
 
 		const rect = buildBoundingRect(target, tooltipRect);
 
@@ -254,7 +291,9 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 
 		await runScrollAnimation(targetX, targetY);
 
-		isScrolling = false;
+		if (token === scrollToken) {
+			isScrolling = false;
+		}
 	}
 
 	function apply() {
@@ -266,7 +305,6 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 	}
 
 	function destroy() {
-		/** Stop any in-flight rAF scroll loop so it doesn't run on after teardown. */
 		cancelActiveAnimation();
 		unlockScroll();
 	}

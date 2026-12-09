@@ -18,6 +18,7 @@
 		targetElement = null,
 		borderRadius = 8,
 		padding = 12,
+		animation,
 		isAnimated = true,
 		hasCloseOnBackdropClick = false,
 		aria = { ariaLabel: 'Close' },
@@ -34,9 +35,29 @@
 
 	const overlay = useOverlay({
 		getTargetElement: () => targetElement,
+		getOverlayElement: () => rootElement,
+		getBackdropElement: () => backdropElement,
 		getBorderRadius: () => borderRadius,
 		getPadding: () => padding,
-		getIsAnimated: () => isAnimated
+		getIsAnimated: () => isOverlayAnimated
+	});
+
+	const isOverlayAnimated = $derived(
+		isAnimated && animation !== false && (animation ? animation.transitionDuration > 0 : true)
+	);
+
+	const activeAnimation = $derived.by(() => {
+		if (!animation) {
+			return {
+				duration: undefined,
+				easing: undefined
+			};
+		}
+
+		return {
+			duration: `${animation.transitionDuration}ms`,
+			easing: animation.easing
+		};
 	});
 
 	const rootClasses = $derived(['rb-tour-overlay', customClasses?.root]);
@@ -50,6 +71,13 @@
 	]);
 
 	const backdropStyles = $derived(formatComponentStyles(customStyles?.backdrop));
+
+	/** Clears the transitioning modifier once the CSS `d` transition finishes or cancels. */
+	function handleTransitionEnd(event: TransitionEvent) {
+		if (event.target !== backdropElement || event.propertyName !== 'd') return;
+
+		overlay.finishTransition();
+	}
 
 	function onBackdropKeydown(event: KeyboardEvent) {
 		if (event.key !== ' ') return;
@@ -70,6 +98,13 @@
 		}
 	}
 
+	export function getElements(): BordaTourOverlayElements {
+		return {
+			root: rootElement,
+			backdrop: backdropElement
+		};
+	}
+
 	onMount(() => {
 		rootElement?.addEventListener('click', handleBackdropClick);
 		rootElement?.addEventListener('keydown', onBackdropKeydown);
@@ -79,13 +114,6 @@
 			rootElement?.removeEventListener('keydown', onBackdropKeydown);
 		};
 	});
-
-	export function getElements(): BordaTourOverlayElements {
-		return {
-			root: rootElement,
-			backdrop: backdropElement
-		};
-	}
 </script>
 
 <svg
@@ -113,6 +141,10 @@
 		bind:this={backdropElement}
 		class={backdropClasses}
 		style={backdropStyles}
+		style:--rb-tour-overlay-transition-duration={activeAnimation.duration}
+		style:--rb-tour-overlay-transition-easing={activeAnimation.easing}
+		ontransitionend={handleTransitionEnd}
+		ontransitioncancel={handleTransitionEnd}
 		d={overlay.backdropPath}
 		fill-rule="evenodd"
 	/>

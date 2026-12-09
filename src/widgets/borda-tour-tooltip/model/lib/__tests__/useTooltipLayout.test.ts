@@ -255,6 +255,56 @@ describe('useTooltipLayout', () => {
 			/** target center x (450) minus the tooltip's left (350). */
 			expect(result.arrowOffset).toBe(100);
 		});
+
+		it('should derive the arrow side from the post-flip placement in a single pass', () => {
+			const result = useTooltipLayout({
+				target: createTarget({ left: 400, top: 720, width: 100, height: 50 }),
+				tooltip: createTooltip({ width: 200, height: 80 }),
+				placement: ComponentPlacement.BOTTOM_CENTER,
+				offset: 8,
+				margin: 8,
+				padding: 0,
+				autoPlacement: { fallback: [ComponentPlacement.MIDDLE_END] },
+				viewport: VIEWPORT
+			});
+
+			expect(result.placement).toBe(ComponentPlacement.MIDDLE_END);
+			/** Flipped to MIDDLE_END → arrow sits on LEFT edge → vertical offset from tooltip top. */
+			expect(result.arrowOffset).toBe(720 + 25 - result.position.top);
+		});
+
+		it('should return 0 when arrow is explicitly disabled', () => {
+			const result = useTooltipLayout({
+				target: createTarget({ left: 400, top: 300, width: 100, height: 50 }),
+				tooltip: createTooltip({ width: 200, height: 80 }),
+				placement: ComponentPlacement.BOTTOM_CENTER,
+				offset: 8,
+				margin: 8,
+				padding: 0,
+				autoPlacement: false,
+				arrow: false,
+				viewport: VIEWPORT
+			});
+
+			expect(result.arrowOffset).toBe(0);
+		});
+
+		it('should respect an explicit arrow placement override', () => {
+			const result = useTooltipLayout({
+				target: createTarget({ left: 400, top: 300, width: 100, height: 50 }),
+				tooltip: createTooltip({ width: 200, height: 80 }),
+				placement: ComponentPlacement.BOTTOM_CENTER,
+				offset: 8,
+				margin: 8,
+				padding: 0,
+				autoPlacement: false,
+				arrow: { placement: ComponentPlacement.MIDDLE_END },
+				viewport: VIEWPORT
+			});
+
+			/** Explicit MIDDLE_END resolves to LEFT arrow side → vertical offset from tooltip top (358) to target center y (325). */
+			expect(result.arrowOffset).toBe(300 + 25 - result.position.top);
+		});
 	});
 
 	describe('padding', () => {

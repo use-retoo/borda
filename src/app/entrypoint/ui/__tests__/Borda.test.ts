@@ -51,15 +51,21 @@ vi.mock('@/shared/lib/transition-delay', () => ({
 	useTransitionDelay: () => ({ isActive: false })
 }));
 
-vi.mock('@/widgets/borda-tour-overlay/model', () => ({
-	useOverlay: () => ({
-		width: 800,
-		height: 600,
-		backdropPath: 'M0,0H800V600H0Z',
-		cssPosition: 'absolute',
-		isTransitioning: false
-	})
-}));
+vi.mock('@/widgets/borda-tour-overlay/model', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('@/widgets/borda-tour-overlay/model')>();
+
+	return {
+		...actual,
+		useOverlay: () => ({
+			width: 800,
+			height: 600,
+			backdropPath: 'M0,0H800V600H0Z',
+			cssPosition: 'absolute',
+			isTransitioning: false,
+			finishTransition: vi.fn()
+		})
+	};
+});
 
 vi.mock('@/widgets/borda-tour-tooltip/model', async (importOriginal) => {
 	const actual = (await importOriginal()) as Record<string, unknown>;

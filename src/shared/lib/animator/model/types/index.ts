@@ -14,6 +14,10 @@ export interface AnimatorClassNames {
 export interface UseAnimatorProps {
 	/** Reactive getter — returns `true` when animations are enabled. */
 	getIsAnimated: () => boolean;
+	/** Optional override for whether the enter animation is active; defaults to `getIsAnimated`. */
+	getIsEnterAnimated?: () => boolean;
+	/** Optional override for whether the exit animation is active; defaults to `getIsAnimated`. */
+	getIsExitAnimated?: () => boolean;
 	/** Reactive getter — returns `true` when the component should be hidden. */
 	getIsHidden: () => boolean;
 	/** Map of CSS class names for each animation state. */

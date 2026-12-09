@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, describe, it, expect } from 'vitest';
 
-import { useAnimator } from '../';
+import { runAnimator } from './useAnimator.harness.svelte.js';
 
 const CLASS_NAMES = {
 	hidden: 'hidden',
@@ -8,18 +9,38 @@ const CLASS_NAMES = {
 	out: 'out'
 };
 
+const cleanups: Array<() => void> = [];
+
+afterEach(() => {
+	while (cleanups.length > 0) {
+		cleanups.pop()?.();
+	}
+});
+
 function createAnimator({
 	isHidden = false,
-	isAnimated = false
+	isAnimated = false,
+	isEnterAnimated,
+	isExitAnimated,
+	classNames = CLASS_NAMES
 }: {
 	isHidden?: boolean;
 	isAnimated?: boolean;
+	isEnterAnimated?: boolean;
+	isExitAnimated?: boolean;
+	classNames?: Partial<typeof CLASS_NAMES>;
 } = {}) {
-	return useAnimator({
-		getIsHidden: () => isHidden,
-		getIsAnimated: () => isAnimated,
-		classNames: CLASS_NAMES
+	const harness = runAnimator({
+		isHidden,
+		isAnimated,
+		isEnterAnimated,
+		isExitAnimated,
+		classNames
 	});
+
+	cleanups.push(harness.cleanup);
+
+	return harness.animator;
 }
 
 describe('useAnimator', () => {
@@ -97,14 +118,78 @@ describe('useAnimator', () => {
 
 			expect(animator.classes).not.toContain(CLASS_NAMES.in);
 		});
+
+		it('should play enter animation when transitioning from hidden to visible', () => {
+			const { animator, setHidden, cleanup } = runAnimator({
+				isHidden: true,
+				isAnimated: true,
+				classNames: CLASS_NAMES
+			});
+
+			setHidden(false);
+
+			expect(animator.hasShownAnimation).toBe(true);
+			expect(animator.classes).toContain(CLASS_NAMES.in);
+
+			cleanup();
+		});
+
+		it('should suppress enter animation when getIsEnterAnimated returns false', () => {
+			const { animator, setHidden, cleanup } = runAnimator({
+				isHidden: true,
+				isAnimated: true,
+				isEnterAnimated: false,
+				classNames: CLASS_NAMES
+			});
+
+			setHidden(false);
+
+			expect(animator.hasShownAnimation).toBe(false);
+			expect(animator.classes).not.toContain(CLASS_NAMES.in);
+
+			cleanup();
+		});
+
+		it('should play exit animation when transitioning from visible to hidden', () => {
+			const { animator, setHidden, cleanup } = runAnimator({
+				isHidden: false,
+				isAnimated: true,
+				classNames: CLASS_NAMES
+			});
+
+			setHidden(true);
+
+			expect(animator.hasHiddenAnimation).toBe(true);
+			expect(animator.classes).toContain(CLASS_NAMES.out);
+			expect(animator.classes).not.toContain(CLASS_NAMES.hidden);
+
+			cleanup();
+		});
+
+		it('should apply hidden class immediately when getIsExitAnimated returns false', () => {
+			const { animator, setHidden, cleanup } = runAnimator({
+				isHidden: false,
+				isAnimated: true,
+				isExitAnimated: false,
+				classNames: CLASS_NAMES
+			});
+
+			setHidden(true);
+
+			expect(animator.hasHiddenAnimation).toBe(false);
+			expect(animator.classes).toContain(CLASS_NAMES.hidden);
+			expect(animator.classes).not.toContain(CLASS_NAMES.out);
+
+			cleanup();
+		});
 	});
 
 	describe('edge cases', () => {
 		it('should handle empty classNames without throwing', () => {
 			expect(() => {
-				useAnimator({
-					getIsHidden: () => true,
-					getIsAnimated: () => false,
+				createAnimator({
+					isHidden: true,
+					isAnimated: false,
 					classNames: {}
 				});
 			}).not.toThrow();

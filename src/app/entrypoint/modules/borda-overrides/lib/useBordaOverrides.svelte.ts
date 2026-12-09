@@ -1,11 +1,10 @@
 import { OverrideLayer } from '@/shared/enums';
 import { deepMerge } from '@/shared/utils';
 
+import { LAYER_ORDER } from '../constants';
+
 import type { BordaConfig, BordaStepConfig, UseBordaConfigReturns } from '../../../model';
 import type { UseBordaOverridesReturns } from '../types';
-
-/** Fixed merge order — layers are applied left-to-right on top of the base config. */
-const LAYER_ORDER = [OverrideLayer.RESPONSIVE, OverrideLayer.STEP];
 
 /**
  * Manages runtime config overrides via named layers and a deep-merge strategy.
@@ -18,6 +17,8 @@ const LAYER_ORDER = [OverrideLayer.RESPONSIVE, OverrideLayer.STEP];
  */
 export default function useBordaOverrides(config: UseBordaConfigReturns): UseBordaOverridesReturns {
 	const layers = $state<Partial<Record<OverrideLayer, () => Partial<BordaConfig>>>>({});
+
+	const resolved = $derived(resolve());
 
 	function set(layer: OverrideLayer, value: (() => Partial<BordaConfig>) | null) {
 		if (value === null) {
@@ -82,8 +83,6 @@ export default function useBordaOverrides(config: UseBordaConfigReturns): UseBor
 				: null
 		);
 	}
-
-	const resolved = $derived(resolve());
 
 	return {
 		get resolved() {

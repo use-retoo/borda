@@ -2,9 +2,9 @@ import { useScrollPosition } from '@/shared/lib/scroll-position';
 import { useViewportSize } from '@/shared/lib/viewport-size';
 import { isViewportAnchored } from '@/shared/utils';
 
-import type { BordaOverlayCssPosition, UseOverlayProps, UseOverlayReturns } from '../types';
+import { buildBackdropPath, readOverlayTransitionDuration } from '../utils';
 
-const TRANSITION_DURATION = 350;
+import type { BordaOverlayCssPosition, UseOverlayProps, UseOverlayReturns } from '../types';
 
 /**
  * Computes the overlay backdrop with a spotlight hole cut out over the target.
@@ -22,6 +22,8 @@ const TRANSITION_DURATION = 350;
  */
 export default function useOverlay({
 	getTargetElement,
+	getOverlayElement,
+	getBackdropElement,
 	getBorderRadius,
 	getPadding,
 	getIsAnimated
@@ -42,6 +44,8 @@ export default function useOverlay({
 
 	let prevElement: HTMLElement | null = null;
 
+	let prevAnchored: boolean | null = null;
+
 	let transitionTimer: number | null = null;
 
 	const viewport = useViewportSize();
@@ -50,19 +54,49 @@ export default function useOverlay({
 
 	const anchored = $derived(isViewportAnchored(getTargetElement()));
 
-	/** Backdrop covers the viewport when anchored, else the whole scrollable document. */
+	const spotlight = $derived(
+		getTargetElement() ? { x: spotX, y: spotY, w: spotW, h: spotH, r: getBorderRadius() } : null
+	);
+
+	const backdropPath = $derived(buildBackdropPath(docW, docH, spotlight));
+
+	/**
+	 * Backdrop covers the layout viewport when anchored, else the whole scrollable document.
+	 *
+	 * Uses `clientWidth`/`clientHeight` (excluding scrollbar tracks) and temporarily collapses
+	 * the overlay's own inline dimensions while reading `scrollWidth`/`scrollHeight`, so the
+	 * SVG never triggers or latches extra horizontal/vertical scrollbars.
+	 */
 	function readOverlaySize(isAnchored: boolean) {
+		const doc = document.documentElement;
+
+		const viewportW = doc.clientWidth || window.innerWidth;
+		const viewportH = doc.clientHeight || window.innerHeight;
+
 		if (isAnchored) {
-			docW = window.innerWidth;
-			docH = window.innerHeight;
+			docW = viewportW;
+			docH = viewportH;
 
 			return;
 		}
 
-		const doc = document.documentElement;
+		const overlayEl = getOverlayElement?.() ?? null;
 
-		docW = Math.max(doc.scrollWidth, window.innerWidth);
-		docH = Math.max(doc.scrollHeight, window.innerHeight);
+		const prevWidth = overlayEl?.style.width ?? '';
+		const prevHeight = overlayEl?.style.height ?? '';
+
+		if (overlayEl) {
+			overlayEl.style.width = '0px';
+			overlayEl.style.height = '0px';
+		}
+
+		docW = Math.max(doc.scrollWidth, viewportW);
+		docH = Math.max(doc.scrollHeight, viewportH);
+
+		if (overlayEl) {
+			overlayEl.style.width = prevWidth;
+			overlayEl.style.height = prevHeight;
+		}
 	}
 
 	/** Spotlight uses viewport coords when anchored, else document coords. */
@@ -92,26 +126,55 @@ export default function useOverlay({
 		readSpotRect(isAnchored);
 	}
 
+	/** Clears any pending fallback timer for the spotlight transition. */
+	function clearTransitionTimer() {
+		if (transitionTimer === null) return;
+
+		window.clearTimeout(transitionTimer);
+
+		transitionTimer = null;
+	}
+
+	/** Ends the active spotlight transition (called from `transitionend` or fallback timer). */
+	function finishTransition() {
+		clearTransitionTimer();
+
+		isTransitioning = false;
+	}
+
 	$effect(() => {
 		const element = getTargetElement();
 
+		const isAnchored = anchored;
+
 		const isElementChange = hasInitialized && element !== prevElement;
+		/**
+		 * Switching between `absolute` (document coords) and `fixed` (viewport coords)
+		 * shifts every path coordinate by `window.scrollY`; interpolating `d` across
+		 * coordinate spaces would fling the spotlight across the screen.
+		 */
+		const didAnchoringChange = hasInitialized && prevAnchored !== isAnchored;
 
-		if (isElementChange && getIsAnimated()) {
-			if (transitionTimer !== null) window.clearTimeout(transitionTimer);
+		clearTransitionTimer();
 
+		const transitionDuration = readOverlayTransitionDuration(getBackdropElement?.() ?? null);
+		const shouldTransition =
+			isElementChange && !didAnchoringChange && getIsAnimated() && transitionDuration > 0;
+
+		if (shouldTransition) {
 			isTransitioning = true;
 
-			transitionTimer = window.setTimeout(() => {
-				isTransitioning = false;
-				transitionTimer = null;
-			}, TRANSITION_DURATION);
+			/** Fallback timer for engines (Safari/Firefox) where SVG `transition: d` does not fire `transitionend`. */
+			transitionTimer = window.setTimeout(finishTransition, transitionDuration);
+		} else {
+			isTransitioning = false;
 		}
 
 		update();
 
 		hasInitialized = true;
 		prevElement = element;
+		prevAnchored = isAnchored;
 
 		const observer = element ? new ResizeObserver(update) : null;
 
@@ -119,11 +182,7 @@ export default function useOverlay({
 
 		return () => {
 			observer?.disconnect();
-
-			if (transitionTimer !== null) {
-				window.clearTimeout(transitionTimer);
-				transitionTimer = null;
-			}
+			clearTransitionTimer();
 		};
 	});
 
@@ -144,28 +203,6 @@ export default function useOverlay({
 		update();
 	});
 
-	function spotlightPath(x: number, y: number, w: number, h: number, r: number): string {
-		const cr = Math.min(r, w / 2, h / 2);
-		return [
-			`M ${x + cr} ${y}`,
-			`H ${x + w - cr}`,
-			`A ${cr} ${cr} 0 0 1 ${x + w} ${y + cr}`,
-			`V ${y + h - cr}`,
-			`A ${cr} ${cr} 0 0 1 ${x + w - cr} ${y + h}`,
-			`H ${x + cr}`,
-			`A ${cr} ${cr} 0 0 1 ${x} ${y + h - cr}`,
-			`V ${y + cr}`,
-			`A ${cr} ${cr} 0 0 1 ${x + cr} ${y}`,
-			`Z`
-		].join(' ');
-	}
-
-	const backdropPath = $derived(
-		getTargetElement()
-			? `M 0 0 H ${docW} V ${docH} H 0 Z ${spotlightPath(spotX, spotY, spotW, spotH, getBorderRadius())}`
-			: `M 0 0 H ${docW} V ${docH} H 0 Z`
-	);
-
 	return {
 		get backdropPath() {
 			return backdropPath;
@@ -181,6 +218,7 @@ export default function useOverlay({
 		},
 		get height() {
 			return docH;
-		}
+		},
+		finishTransition
 	};
 }

@@ -1,10 +1,16 @@
-import { describe, it, expect } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 import { useBordaConfig } from '@/app/entrypoint';
 import { AnimationEffect } from '@/shared/enums';
 
 import { useBordaAnimation } from '../';
 import { DEFAULT_OVERLAY_ANIMATION, DEFAULT_TOOLTIP_ANIMATION } from '../../constants';
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	Reflect.deleteProperty(window, 'matchMedia');
+});
 
 describe('useBordaAnimation', () => {
 	describe('basic functionality', () => {
@@ -110,6 +116,19 @@ describe('useBordaAnimation', () => {
 				animation: { isEnabled: false }
 			});
 
+			const { api } = useBordaAnimation(config);
+
+			expect(api.isEnabled).toBe(false);
+		});
+
+		it('should have isEnabled false when prefers-reduced-motion is active', () => {
+			Object.defineProperty(window, 'matchMedia', {
+				configurable: true,
+				writable: true,
+				value: vi.fn().mockReturnValue({ matches: true })
+			});
+
+			const config = useBordaConfig({ steps: [] });
 			const { api } = useBordaAnimation(config);
 
 			expect(api.isEnabled).toBe(false);
