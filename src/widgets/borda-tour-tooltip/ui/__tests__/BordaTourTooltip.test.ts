@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { flushSync } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ComponentPlacement } from '@/shared/enums';
+import { AnimationEffect, ComponentPlacement } from '@/shared/enums';
 import { swipe } from '@/shared/lib/swipe-touch/model/lib/__tests__/useSwipeTouch.utils';
 
 import BordaTourTooltip from '../BordaTourTooltip.svelte';
@@ -14,7 +15,7 @@ vi.mock('@/shared/lib/animator', async () => {
 });
 
 vi.mock('@/widgets/borda-tour-tooltip/model', async (importOriginal) => {
-	const actual = (await importOriginal()) as Record<string, unknown>;
+	const actual = await importOriginal<typeof import('@/widgets/borda-tour-tooltip/model')>();
 
 	return {
 		...actual,
@@ -22,6 +23,7 @@ vi.mock('@/widgets/borda-tour-tooltip/model', async (importOriginal) => {
 			top: 100,
 			left: 50,
 			arrowOffset: 20,
+			cssPosition: 'absolute',
 			effectivePlacement: ComponentPlacement.BOTTOM_START
 		}),
 		useTooltipArrow: () => ({
@@ -29,6 +31,29 @@ vi.mock('@/widgets/borda-tour-tooltip/model', async (importOriginal) => {
 			classes: ['rb-tour-tooltip__arrow', 'rb-tour-tooltip__arrow--top']
 		})
 	};
+});
+
+/** Stubs `requestAnimationFrame` with a manual frame queue for deterministic glide tests. */
+function mockAnimationFrames() {
+	const frames: FrameRequestCallback[] = [];
+
+	vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+		frames.push(cb);
+
+		return frames.length;
+	});
+
+	/** Flushes the next queued frame and forces synchronous Svelte DOM updates. */
+	function step(time = 16) {
+		frames.shift()?.(time);
+		flushSync();
+	}
+
+	return { frames, step };
+}
+
+afterEach(() => {
+	vi.restoreAllMocks();
 });
 
 describe('BordaTourTooltip', () => {
@@ -109,6 +134,59 @@ describe('BordaTourTooltip', () => {
 		});
 	});
 
+	describe('animation', () => {
+		it('applies animation effect class and CSS custom properties', () => {
+			const { container } = render(BordaTourTooltip, {
+				props: {
+					animation: {
+						enter: AnimationEffect.SCALE,
+						exit: AnimationEffect.FADE,
+						enterDuration: 220,
+						exitDuration: 120,
+						easing: 'ease-in'
+					}
+				}
+			});
+
+			const root = container.querySelector<HTMLDivElement>('.rb-tour-tooltip');
+
+			expect(root).toHaveClass('rb-tour-tooltip--anim-scale');
+			expect(root?.style.getPropertyValue('--rb-tour-tooltip-animation-duration')).toBe('220ms');
+			expect(root?.style.getPropertyValue('--rb-tour-tooltip-animation-easing')).toBe('ease-in');
+		});
+
+		it('omits the effect modifier class when the active effect is none', () => {
+			const { container } = render(BordaTourTooltip, {
+				props: {
+					animation: {
+						enter: AnimationEffect.NONE,
+						exit: AnimationEffect.FADE,
+						enterDuration: 180,
+						exitDuration: 120,
+						easing: 'linear'
+					}
+				}
+			});
+
+			const root = container.querySelector<HTMLDivElement>('.rb-tour-tooltip');
+
+			expect(root).not.toHaveClass('rb-tour-tooltip--anim-none');
+			expect(root?.style.getPropertyValue('--rb-tour-tooltip-animation-duration')).toBe('180ms');
+			expect(root?.style.getPropertyValue('--rb-tour-tooltip-animation-easing')).toBe('linear');
+		});
+
+		it('omits animation CSS custom properties when animation is false', () => {
+			const { container } = render(BordaTourTooltip, {
+				props: { animation: false }
+			});
+
+			const root = container.querySelector<HTMLDivElement>('.rb-tour-tooltip');
+
+			expect(root?.style.getPropertyValue('--rb-tour-tooltip-animation-duration')).toBe('');
+			expect(root?.style.getPropertyValue('--rb-tour-tooltip-animation-easing')).toBe('');
+		});
+	});
+
 	describe('swipe navigation', () => {
 		it('calls onSwipeNext on a leftward swipe', () => {
 			const onSwipeNext = vi.fn();
@@ -165,6 +243,33 @@ describe('BordaTourTooltip', () => {
 			swipe(container.querySelector('.rb-tour-tooltip')!, -100, 100);
 
 			expect(onSwipeNext).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('glide transitions', () => {
+		it('enables rb-tour-tooltip--glide only after settle frames complete', () => {
+			const { step } = mockAnimationFrames();
+
+			const { container } = render(BordaTourTooltip, { props: { hasGlide: true } });
+			const root = container.querySelector('.rb-tour-tooltip');
+
+			expect(root).not.toHaveClass('rb-tour-tooltip--glide');
+
+			step(16);
+			expect(root).not.toHaveClass('rb-tour-tooltip--glide');
+
+			step(32);
+			expect(root).toHaveClass('rb-tour-tooltip--glide');
+		});
+
+		it('does not enable rb-tour-tooltip--glide when hasGlide is false', () => {
+			const { frames } = mockAnimationFrames();
+
+			const { container } = render(BordaTourTooltip, { props: { hasGlide: false } });
+			const root = container.querySelector('.rb-tour-tooltip');
+
+			expect(root).not.toHaveClass('rb-tour-tooltip--glide');
+			expect(frames).toHaveLength(0);
 		});
 	});
 });

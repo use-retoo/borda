@@ -146,11 +146,10 @@ export interface UseTooltipPositionProps {
 	getPadding: () => number;
 	getAutoPlacement: () => BordaTourTooltipAutoPlacement | boolean;
 	/**
-	 * Reactive getter for the arrow side, sourced from `useTooltipArrow().side`.
-	 * Drives `arrowOffset` computation along the perpendicular axis.
-	 * `null` (no arrow) skips arrow offset updates.
+	 * Reactive getter for the arrow config. `useTooltipLayout` derives the arrow
+	 * side from the chosen post-flip placement in a single pass.
 	 */
-	getArrowSide: () => BordaTooltipArrowSide | null;
+	getArrow: () => BordaTourTooltipArrowProps | false | undefined;
 	/**
 	 * Reactive getter for the tooltip's hidden state. The layout is recomputed on
 	 * the hidden→visible transition so the flip is re-evaluated against the
@@ -180,6 +179,20 @@ export interface UseTooltipPositionReturns {
 	 * the target's center regardless of placement variant (start/center/end).
 	 */
 	arrowOffset: number;
+}
+
+/** Props accepted by the tooltip glide hook. */
+export interface UseTooltipGlideProps {
+	/** Reactive getter for whether glide transitions are requested. */
+	getIsEnabled: () => boolean;
+	/** Reactive getter for the tooltip's current CSS `position` (`absolute` | `fixed`). */
+	getCssPosition: () => BordaTooltipCssPosition;
+}
+
+/** Reactive state returned by the tooltip glide hook. */
+export interface UseTooltipGlideReturns {
+	/** Whether the glide CSS transition class should currently be applied. */
+	isActive: boolean;
 }
 
 /** Props accepted by the tooltip arrow hook. */
@@ -259,8 +272,10 @@ export interface UseTooltipLayoutProps {
 	padding: number;
 	/** Auto-flip configuration. */
 	autoPlacement: BordaTourTooltipAutoPlacement | boolean;
-	/** The tooltip edge the arrow sits on, or `null` when hidden. */
-	arrowSide: BordaTooltipArrowSide | null;
+	/** Arrow config used to derive the arrow side from the resolved post-flip placement. */
+	arrow?: BordaTourTooltipArrowProps | false;
+	/** Explicit tooltip edge the arrow sits on, or `null` when hidden. */
+	arrowSide?: BordaTooltipArrowSide | null;
 	/** The viewport size in pixels. */
 	viewport: BordaTooltipSize;
 }

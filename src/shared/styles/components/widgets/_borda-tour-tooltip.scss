@@ -204,6 +204,17 @@ $rb-tour-tooltip-description-font-sizes: (
 		}
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		&--glide {
+			transition: none;
+		}
+
+		&--anim-in,
+		&--anim-out {
+			animation: none;
+		}
+	}
+
 	&__header {
 		display: flex;
 		align-items: flex-start;

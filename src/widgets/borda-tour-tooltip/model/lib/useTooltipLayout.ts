@@ -1,6 +1,7 @@
 import { ComponentPlacement } from '@/shared/enums';
 
 import { BordaTooltipArrowSide } from '../enums';
+import { resolveArrowSide } from '../utils';
 
 import type {
 	BordaTourTooltipAutoPlacement,
@@ -33,8 +34,9 @@ export default function useTooltipLayout({
 	offset,
 	margin,
 	padding,
-	autoPlacement,
+	arrow,
 	arrowSide,
+	autoPlacement,
 	viewport
 }: UseTooltipLayoutProps): UseTooltipLayoutReturns {
 	/**
@@ -658,12 +660,12 @@ export default function useTooltipLayout({
 
 	const tooltipSize = getTooltipSize(tooltip);
 
-	/** flip: the first candidate that fits, otherwise the least-overflowing one. */
+	/** Flip: the first candidate that fits, otherwise the least-overflowing one. */
 	const chosen =
 		findFittingPlacement(candidates, anchor, tooltipSize, offset, edgePadding, viewport) ??
 		findBestPlacement(candidates, anchor, tooltipSize, offset, edgePadding, viewport);
 
-	/** shift: always nudge into view while staying attached to the target (no-op when it already fits). */
+	/** Shift: always nudge into view while staying attached to the target (no-op when it already fits). */
 	const shifted = clampStickyToTarget(
 		chosen.position,
 		tooltipSize,
@@ -673,9 +675,17 @@ export default function useTooltipLayout({
 		viewport
 	);
 
+	/** Resolve arrow side from the post-flip placement in the same pass unless caller pinned `arrowSide`. */
+	const effectiveArrowSide =
+		arrowSide !== undefined
+			? arrowSide
+			: arrow === false
+				? null
+				: resolveArrowSide(arrow ? arrow.placement : chosen.placement);
+
 	return {
 		position: shifted,
 		placement: chosen.placement,
-		arrowOffset: computeArrowOffset(target, shifted, arrowSide)
+		arrowOffset: computeArrowOffset(target, shifted, effectiveArrowSide)
 	};
 }

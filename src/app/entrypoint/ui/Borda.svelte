@@ -3,12 +3,14 @@
 
 	import { setBordaContext } from '@/entities/borda';
 	import { BordaEvent } from '@/entities/event';
+	import { AnimationEffect } from '@/shared/enums';
 	import { useAnimator } from '@/shared/lib/animator';
 	import { useFocusTrap } from '@/shared/lib/focus-trap';
 	import { useTransitionDelay } from '@/shared/lib/transition-delay';
 	import { BordaContainer } from '@/widgets/borda-container';
 	import { BordaTourOverlay } from '@/widgets/borda-tour-overlay';
 
+	import { TOOLTIP_EXIT_FALLBACK_PADDING } from '../model/constants';
 	import { BordaScrollAppearance, BordaTooltipTransition } from '../modules';
 
 	import BordaTour from './BordaTour.svelte';
@@ -33,6 +35,28 @@
 
 	let bordaTour: BordaTour | null = $state(null);
 
+	/**
+	 * Latches hidden across the async gap before `scroll.isScrolling` takes over,
+	 * so the tooltip doesn't flash un-hidden at its new position.
+	 *
+	 * Starts latched: the widget is mounted per tour, so the first step's scroll is
+	 * always pending on the very first render. Rendering hidden from the start makes
+	 * the tooltip skip the exit animation it has nothing to exit from, and simply
+	 * fade in once the scroll settles.
+	 */
+	let isScrollPending = $state(true);
+
+	/**
+	 * Seeded once from the initial step so the first render has content;
+	 * kept in sync by the effect below.
+	 */
+	let displayed = $state({
+		step: untrack(() => controller.step),
+		target: untrack(() => controller.currentTarget),
+		currentStep: untrack(() => controller.currentStep),
+		config: untrack(() => config)
+	});
+
 	setBordaContext({
 		get eventEmitter() {
 			return eventEmitter;
@@ -54,10 +78,42 @@
 
 	const overlayTransition = useTransitionDelay({
 		getTrigger: () => controller.currentStep,
-		getDuration: () => animation.overlay.transitionDuration
+		getDuration: () =>
+			Math.max(
+				animation.overlay.transitionDuration,
+				hasTooltipExitAnimation ? animation.tooltip.exitDuration : 0
+			)
 	});
 
 	useFocusTrap({ getContainer: () => bordaContainer?.getElements()?.root ?? null });
+
+	/**
+	 * Public API exposed via `bind:this` — grants access to the tour controller,
+	 * mounted child components and the event bus.
+	 */
+	export const api: BordaApi = {
+		get controller() {
+			return controller;
+		},
+		get components() {
+			return {
+				container: bordaContainer!,
+				tourOverlay: bordaTourOverlay,
+				...tourComponents
+			};
+		},
+		get events() {
+			return eventEmitter;
+		}
+	};
+
+	const isAnimated = $derived(animation.isEnabled);
+
+	const hasTooltipExitAnimation = $derived(
+		isAnimated &&
+			animation.tooltip.exit !== AnimationEffect.NONE &&
+			animation.tooltip.exitDuration > 0
+	);
 
 	const rootClasses = $derived(['rb']);
 
@@ -72,7 +128,7 @@
 
 	const tourTooltipAnimation = $derived(animation.isEnabled ? animation.tooltip : false);
 
-	const isAnimated = $derived(animation.isEnabled);
+	const tourOverlayAnimation = $derived(animation.isEnabled ? animation.overlay : false);
 
 	const hasGlide = $derived(animation.tooltip.transition === BordaTooltipTransition.GLIDE);
 
@@ -80,34 +136,12 @@
 		animation.tooltip.appearance === BordaScrollAppearance.DURING_SCROLL
 	);
 
-	/**
-	 * Latches hidden across the async gap before `scroll.isScrolling` takes over,
-	 * so the tooltip doesn't flash un-hidden at its new position.
-	 *
-	 * Starts latched: the widget is mounted per tour, so the first step's scroll is
-	 * always pending on the very first render. Rendering hidden from the start makes
-	 * the tooltip skip the exit animation it has nothing to exit from, and simply
-	 * fade in once the scroll settles.
-	 */
-	let isScrollPending = $state(true);
-
 	const isStepSettling = $derived(
 		scroll.isScrolling || overlayTransition.isActive || isScrollPending
 	);
 
 	/** In fade mode, hide the tooltip while the step settles, then fade it in at the new position. */
 	const isHidden = $derived(!hasGlide && isAnimated && isStepSettling && !isShownOnScroll);
-
-	/**
-	 * Seeded once from the initial step so the first render has content;
-	 * kept in sync by the effect below.
-	 */
-	let displayed = $state({
-		step: untrack(() => controller.step),
-		target: untrack(() => controller.currentTarget),
-		currentStep: untrack(() => controller.currentStep),
-		config: untrack(() => config)
-	});
 
 	/**
 	 * Value-deduped target: only changes when the target *element* changes, so
@@ -145,25 +179,20 @@
 		};
 	});
 
-	/**
-	 * Public API exposed via `bind:this` — grants access to the tour controller,
-	 * mounted child components and the event bus.
-	 */
-	export const api: BordaApi = {
-		get controller() {
-			return controller;
-		},
-		get components() {
-			return {
-				container: bordaContainer!,
-				tourOverlay: bordaTourOverlay,
-				...tourComponents
-			};
-		},
-		get events() {
-			return eventEmitter;
-		}
-	};
+	/** Snapshots the live step/target/config into `displayed`, swapping the rendered content. */
+	function swapDisplayed() {
+		displayed = {
+			step: controller.step,
+			target: controller.currentTarget,
+			currentStep: controller.currentStep,
+			config
+		};
+	}
+
+	/** Swap to the incoming step the moment the outgoing tooltip's fade-out settles. */
+	function handleTooltipExitComplete() {
+		if (isHidden) swapDisplayed();
+	}
 
 	$effect(() => {
 		/** Skip auto-scroll to the step target while the widget is hidden. */
@@ -198,23 +227,8 @@
 		};
 	});
 
-	/** Snapshots the live step/target/config into `displayed`, swapping the rendered content. */
-	function swapDisplayed() {
-		displayed = {
-			step: controller.step,
-			target: controller.currentTarget,
-			currentStep: controller.currentStep,
-			config
-		};
-	}
-
-	/** Swap to the incoming step the moment the outgoing tooltip's fade-out settles. */
-	function handleTooltipExitComplete() {
-		if (isHidden) swapDisplayed();
-	}
-
 	$effect(() => {
-		if (!isHidden) {
+		if (!isHidden || !hasTooltipExitAnimation) {
 			swapDisplayed();
 
 			return;
@@ -222,9 +236,12 @@
 
 		/**
 		 * Fallback for when {@link handleTooltipExitComplete}'s `animationend` never
-		 * fires (no animation); padded past `exitDuration` so it doesn't preempt the fade-out.
+		 * fires; padded past `exitDuration` so it doesn't preempt the exit animation.
 		 */
-		const timeoutId = setTimeout(swapDisplayed, animation.tooltip.exitDuration + 100);
+		const timeoutId = setTimeout(
+			swapDisplayed,
+			animation.tooltip.exitDuration + TOOLTIP_EXIT_FALLBACK_PADDING
+		);
 
 		return () => clearTimeout(timeoutId);
 	});
@@ -245,8 +262,8 @@
 			{#if tourOverlayProps !== false}
 				<BordaTourOverlay
 					bind:this={bordaTourOverlay}
-					targetElement={displayed.target}
-					{isAnimated}
+					targetElement={controller.currentTarget}
+					animation={tourOverlayAnimation}
 					{...tourOverlayProps}
 				/>
 			{/if}

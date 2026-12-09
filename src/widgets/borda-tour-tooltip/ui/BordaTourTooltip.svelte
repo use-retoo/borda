@@ -4,7 +4,7 @@
 	import { useSwipeTouch } from '@/shared/lib/swipe-touch';
 	import { formatComponentStyles } from '@/shared/utils';
 
-	import { useTooltipArrow, useTooltipPosition } from '../model';
+	import { useTooltipArrow, useTooltipGlide, useTooltipPosition } from '../model';
 
 	import type {
 		BordaTourTooltipElements,
@@ -46,23 +46,26 @@
 
 	let rootElement: HTMLDivElement | null = $state(null);
 
-	let isGlideEnabled = $state(false);
-
-	const tooltipArrow = useTooltipArrow({
-		getArrow: () => arrow,
-		getPlacement: () => position.effectivePlacement
-	});
-
-	const position = useTooltipPosition({
+	const tooltipPosition = useTooltipPosition({
 		getTargetElement: () => targetElement,
 		getTooltipElement: () => rootElement,
 		getPlacement: () => placement,
 		getOffset: () => offset,
 		getMargin: () => margin,
 		getPadding: () => padding,
+		getArrow: () => arrow,
 		getAutoPlacement: () => autoPlacement,
-		getArrowSide: () => tooltipArrow.side,
 		getIsHidden: () => isHidden
+	});
+
+	const tooltipArrow = useTooltipArrow({
+		getArrow: () => arrow,
+		getPlacement: () => tooltipPosition.effectivePlacement
+	});
+
+	const tooltipGlide = useTooltipGlide({
+		getIsEnabled: () => hasGlide,
+		getCssPosition: () => tooltipPosition.cssPosition
 	});
 
 	useSwipeTouch({
@@ -72,19 +75,10 @@
 		onSwipeRight: () => onSwipePrev?.()
 	});
 
-	$effect(() => {
-		/** Enable position gliding only after the first layout, so the initial placement snaps in instead of sliding from the corner. */
-		const frame = requestAnimationFrame(() => {
-			isGlideEnabled = true;
-		});
-
-		return () => cancelAnimationFrame(frame);
-	});
-
-	const isAnimated = $derived(animation !== false);
-
 	const animator = useAnimator({
 		getIsAnimated: () => isAnimated,
+		getIsEnterAnimated: () => hasEnterAnimation,
+		getIsExitAnimated: () => hasExitAnimation,
 		getIsHidden: () => isHidden,
 		classNames: {
 			hidden: 'rb-tour-tooltip--hidden',
@@ -93,28 +87,39 @@
 		}
 	});
 
+	const isAnimated = $derived(animation !== false);
+
+	const hasEnterAnimation = $derived(
+		animation !== false && animation.enter !== AnimationEffect.NONE && animation.enterDuration > 0
+	);
+
+	const hasExitAnimation = $derived(
+		animation !== false && animation.exit !== AnimationEffect.NONE && animation.exitDuration > 0
+	);
+
 	const activeAnimation = $derived.by(() => {
 		if (!animation) {
 			return {
-				effect: AnimationEffect.NONE,
-				duration: 0,
-				className: null,
-				easing: 'ease-out'
+				duration: undefined,
+				easing: undefined,
+				className: null
 			};
 		}
 
+		const effect = animator.hasHiddenAnimation ? animation.exit : animation.enter;
+		const duration = animator.hasHiddenAnimation ? animation.exitDuration : animation.enterDuration;
+
 		return {
-			effect: animator.hasHiddenAnimation ? animation.exit : animation.enter,
-			duration: animator.hasHiddenAnimation ? animation.exitDuration : animation.enterDuration,
-			className: `rb-tour-tooltip--anim-${animator.hasHiddenAnimation ? animation.exit : animation.enter}`,
-			easing: animation.easing
+			duration: `${duration}ms`,
+			easing: animation.easing,
+			className: getAnimationClassName(effect)
 		};
 	});
 
 	const rootClasses = $derived([
 		'rb-tour-tooltip',
 		`rb-tour-tooltip--${size}`,
-		isGlideEnabled && hasGlide && 'rb-tour-tooltip--glide',
+		tooltipGlide.isActive && 'rb-tour-tooltip--glide',
 		animator.classes,
 		activeAnimation.className,
 		customClasses?.root
@@ -134,10 +139,11 @@
 
 	const descriptionStyles = $derived(formatComponentStyles(customStyles?.description));
 
-	export function getElements(): BordaTourTooltipElements {
-		return {
-			root: rootElement
-		};
+	/** Resolves the modifier class for a tooltip animation effect, omitting it for `none`. */
+	function getAnimationClassName(effect: AnimationEffect): string | null {
+		if (effect === AnimationEffect.NONE) return null;
+
+		return `rb-tour-tooltip--anim-${effect}`;
 	}
 
 	/** Fires `onExitComplete` once the fade/scale/slide-out animation has fully settled to hidden. */
@@ -149,16 +155,22 @@
 		}
 	}
 
+	export function getElements(): BordaTourTooltipElements {
+		return {
+			root: rootElement
+		};
+	}
+
 	export function getResolvedRect(): BordaTourTooltipResolvedRect | null {
 		if (!rootElement) return null;
 
-		/** `position.top/left` are document coords when absolute, viewport coords when fixed. */
-		const scrollX = position.cssPosition === 'absolute' ? window.scrollX : 0;
-		const scrollY = position.cssPosition === 'absolute' ? window.scrollY : 0;
+		/** `tooltipPosition.top/left` are document coords when absolute, viewport coords when fixed. */
+		const scrollX = tooltipPosition.cssPosition === 'absolute' ? window.scrollX : 0;
+		const scrollY = tooltipPosition.cssPosition === 'absolute' ? window.scrollY : 0;
 
 		return {
-			top: position.top - scrollY,
-			left: position.left - scrollX,
+			top: tooltipPosition.top - scrollY,
+			left: tooltipPosition.left - scrollX,
 			width: rootElement.offsetWidth,
 			height: rootElement.offsetHeight
 		};
@@ -171,11 +183,11 @@
 	class={rootClasses}
 	style={rootStyles}
 	onanimationend={handleAnimationEnd}
-	style:position={position.cssPosition}
-	style:top="{position.top}px"
-	style:left="{position.left}px"
-	style:--rb-tt-duration="{activeAnimation.duration}ms"
-	style:--rb-tt-easing={activeAnimation.easing}
+	style:position={tooltipPosition.cssPosition}
+	style:top="{tooltipPosition.top}px"
+	style:left="{tooltipPosition.left}px"
+	style:--rb-tour-tooltip-animation-duration={activeAnimation.duration}
+	style:--rb-tour-tooltip-animation-easing={activeAnimation.easing}
 	aria-label={aria?.ariaLabel}
 	aria-labelledby={aria?.ariaLabelledby}
 	aria-describedby={aria?.ariaDescribedby}
@@ -188,7 +200,7 @@
 	{#if tooltipArrow.classes}
 		<div
 			class={tooltipArrow.classes}
-			style:--rb-tour-tooltip-arrow-offset="{position.arrowOffset}px"
+			style:--rb-tour-tooltip-arrow-offset="{tooltipPosition.arrowOffset}px"
 		></div>
 	{/if}
 

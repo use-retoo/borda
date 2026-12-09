@@ -36,7 +36,7 @@ export default function useTooltipPosition({
 	getOffset,
 	getMargin,
 	getAutoPlacement,
-	getArrowSide,
+	getArrow,
 	getIsHidden
 }: UseTooltipPositionProps): UseTooltipPositionReturns {
 	let top = $state(0);
@@ -67,7 +67,7 @@ export default function useTooltipPosition({
 
 	const autoPlacement = $derived(getAutoPlacement());
 
-	const arrowSide = $derived(getArrowSide());
+	const arrow = $derived(getArrow());
 
 	const anchored = $derived(isViewportAnchored(target));
 
@@ -91,9 +91,12 @@ export default function useTooltipPosition({
 			offset,
 			margin,
 			padding,
+			arrow,
 			autoPlacement,
-			arrowSide,
-			viewport: { width: viewport.width, height: viewport.height }
+			viewport: {
+				width: viewport.width,
+				height: viewport.height
+			}
 		});
 
 		const scrollX = anchored || !isBrowser ? 0 : window.scrollX;
@@ -101,7 +104,9 @@ export default function useTooltipPosition({
 
 		top = layout.position.top + scrollY;
 		left = layout.position.left + scrollX;
+
 		cssPosition = anchored ? 'fixed' : 'absolute';
+
 		effectivePlacement = layout.placement;
 		arrowOffset = layout.arrowOffset;
 	}
