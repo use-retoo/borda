@@ -79,6 +79,34 @@ Visual appearance is fully customizable through CSS custom properties defined on
       </code>
     </td>
   </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-overlay-transition-duration
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        350ms
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-overlay-transition-easing
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        cubic-bezier(0.25, 0.1, 0.25, 1)
+      </code>
+    </td>
+  </tr>
 </tbody>
 </table>
 
@@ -2557,6 +2585,8 @@ All CSS custom properties with their default values:
   /* Tour overlay */
   --rb-tour-overlay-background: rgba(0, 0, 0, 0.45);
   --rb-tour-overlay-z-index: 1000;
+  --rb-tour-overlay-transition-duration: 350ms;
+  --rb-tour-overlay-transition-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 
   /* Tour progress */
   --rb-tour-progress-dot-size: 6px;

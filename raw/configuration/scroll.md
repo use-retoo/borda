@@ -354,7 +354,9 @@ await borda.mount({
 });
 ```
 
-When `animation.isEnabled` is `false` globally, scroll still runs but becomes an instant jump regardless of `duration`.
+When `animation.isEnabled` is `false` globally — or when the user has `prefers-reduced-motion: reduce` enabled — scroll still runs but becomes an instant jump regardless of `duration`.
+
+When `isLocked` is `false` (default), manual `wheel` or `touchstart` input cancels an in-progress programmatic scroll immediately so the widget never fights the user.
 
 ## Runtime API
 

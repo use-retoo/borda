@@ -151,6 +151,10 @@ When the tour mounts, focus moves to the first interactive element within the to
 
 When the tour closes or finishes, focus returns to the previously focused element.
 
+## Reduced motion
+
+Borda respects the OS/browser `prefers-reduced-motion: reduce` media query out of the box. When reduced motion is requested, tooltip enter/exit animations, glide transitions, and overlay spotlight transitions are disabled in both JS and CSS, and automatic scrolling performs an instant jump instead of an animated scroll.
+
 ## ARIA attributes
 
 Every interactive component exposes ARIA roles and attributes:

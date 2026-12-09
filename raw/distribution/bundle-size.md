@@ -2,7 +2,7 @@
 
 > Size of each distribution format and tree-shaking capabilities.
 
-The production bundle (minified JS + CSS) weighs **~42 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
+The production bundle (minified JS + CSS) weighs **~48 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
 
 ## Distribution files
 
@@ -42,11 +42,11 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      134.61 KB
+      154.09 KB
     </td>
     
     <td>
-      37.49 KB
+      43.76 KB
     </td>
   </tr>
   
@@ -62,11 +62,11 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      139.65 KB
+      159.80 KB
     </td>
     
     <td>
-      37.89 KB
+      44.09 KB
     </td>
   </tr>
   
@@ -82,11 +82,11 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      134.95 KB
+      154.45 KB
     </td>
     
     <td>
-      37.53 KB
+      43.79 KB
     </td>
   </tr>
   
@@ -102,11 +102,11 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      318.88 KB
+      397.63 KB
     </td>
     
     <td>
-      76.31 KB
+      97.80 KB
     </td>
   </tr>
   
@@ -122,11 +122,11 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      330.01 KB
+      410.49 KB
     </td>
     
     <td>
-      77.16 KB
+      98.63 KB
     </td>
   </tr>
   
@@ -142,11 +142,31 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      320.07 KB
+      398.87 KB
     </td>
     
     <td>
-      76.46 KB
+      97.97 KB
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        borda.min.css
+      </code>
+    </td>
+    
+    <td>
+      CSS (minified)
+    </td>
+    
+    <td>
+      26.11 KB
+    </td>
+    
+    <td>
+      4.09 KB
     </td>
   </tr>
   
@@ -162,11 +182,11 @@ Each module format ships in two variants: a minified production build and an unm
     </td>
     
     <td>
-      28.03 KB
+      29.21 KB
     </td>
     
     <td>
-      4.12 KB
+      4.28 KB
     </td>
   </tr>
 </tbody>

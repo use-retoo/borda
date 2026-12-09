@@ -141,7 +141,7 @@ Patch or replace the entire config without unmounting.
 
 ## Bundle size
 
-The production bundle weighs **~42 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
+The production bundle weighs **~48 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
 
 <div id="bundle-callout">
 <callout icon="i-lucide-arrow-right" to="/distribution/bundle-size">

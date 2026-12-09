@@ -458,6 +458,10 @@ await borda.mount({
 });
 ```
 
+## Reduced motion
+
+Borda automatically respects the user's OS/browser `prefers-reduced-motion: reduce` preference. When active, `animation.isEnabled` resolves to `false`, tooltip and overlay CSS transitions are disabled, and smooth scrolling falls back to an instant jump.
+
 ## Runtime API
 
 Read the resolved animation settings at runtime:

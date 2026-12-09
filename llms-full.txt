@@ -148,7 +148,7 @@ See the **Basic Setup** example for a complete onboarding flow with multiple ste
 
 ## Bundle size
 
-The production bundle weighs **\~42 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
+The production bundle weighs **\~48 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
 
 ::div{#bundle-callout}
   :::callout
@@ -1402,6 +1402,10 @@ await borda.mount({
 });
 ```
 
+## Reduced motion
+
+Borda automatically respects the user's OS/browser `prefers-reduced-motion: reduce` preference. When active, `animation.isEnabled` resolves to `false`, tooltip and overlay CSS transitions are disabled, and smooth scrolling falls back to an instant jump.
+
 ## Runtime API
 
 Read the resolved animation settings at runtime:
@@ -1515,7 +1519,9 @@ await borda.mount({
 });
 ```
 
-When `animation.isEnabled` is `false` globally, scroll still runs but becomes an instant jump regardless of `duration`.
+When `animation.isEnabled` is `false` globally — or when the user has `prefers-reduced-motion: reduce` enabled — scroll still runs but becomes an instant jump regardless of `duration`.
+
+When `isLocked` is `false` (default), manual `wheel` or `touchstart` input cancels an in-progress programmatic scroll immediately so the widget never fights the user.
 
 ## Runtime API
 
@@ -1629,10 +1635,12 @@ Visual appearance is fully customizable through CSS custom properties defined on
 
 ## Tour overlay
 
-| Variable                       | Default               |
-| ------------------------------ | --------------------- |
-| `--rb-tour-overlay-background` | `rgba(0, 0, 0, 0.45)` |
-| `--rb-tour-overlay-z-index`    | `1000`                |
+| Variable                                | Default                            |
+| --------------------------------------- | ---------------------------------- |
+| `--rb-tour-overlay-background`          | `rgba(0, 0, 0, 0.45)`              |
+| `--rb-tour-overlay-z-index`             | `1000`                             |
+| `--rb-tour-overlay-transition-duration` | `350ms`                            |
+| `--rb-tour-overlay-transition-easing`   | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
 
 ## Tour tooltip
 
@@ -1951,6 +1959,8 @@ All CSS custom properties with their default values:
   /* Tour overlay */
   --rb-tour-overlay-background: rgba(0, 0, 0, 0.45);
   --rb-tour-overlay-z-index: 1000;
+  --rb-tour-overlay-transition-duration: 350ms;
+  --rb-tour-overlay-transition-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 
   /* Tour progress */
   --rb-tour-progress-dot-size: 6px;
@@ -5942,21 +5952,22 @@ For SSR or prerendering scenarios, Borda requires Node.js 16.0 or later. The Com
 
 # Bundle Size
 
-The production bundle (minified JS + CSS) weighs **\~42 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
+The production bundle (minified JS + CSS) weighs **\~48 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
 
 ## Distribution files
 
 Each module format ships in two variants: a minified production build and an unminified development build with readable code and comments.
 
-| File               | Format    | Raw       | Gzip     |
-| ------------------ | --------- | --------- | -------- |
-| `borda.min.es.js`  | ES Module | 134.61 KB | 37.49 KB |
-| `borda.min.umd.js` | UMD       | 139.65 KB | 37.89 KB |
-| `borda.min.cjs.js` | CommonJS  | 134.95 KB | 37.53 KB |
-| `borda.es.js`      | ES Module | 318.88 KB | 76.31 KB |
-| `borda.umd.js`     | UMD       | 330.01 KB | 77.16 KB |
-| `borda.cjs.js`     | CommonJS  | 320.07 KB | 76.46 KB |
-| `borda.css`        | CSS       | 28.03 KB  | 4.12 KB  |
+| File               | Format         | Raw       | Gzip     |
+| ------------------ | -------------- | --------- | -------- |
+| `borda.min.es.js`  | ES Module      | 154.09 KB | 43.76 KB |
+| `borda.min.umd.js` | UMD            | 159.80 KB | 44.09 KB |
+| `borda.min.cjs.js` | CommonJS       | 154.45 KB | 43.79 KB |
+| `borda.es.js`      | ES Module      | 397.63 KB | 97.80 KB |
+| `borda.umd.js`     | UMD            | 410.49 KB | 98.63 KB |
+| `borda.cjs.js`     | CommonJS       | 398.87 KB | 97.97 KB |
+| `borda.min.css`    | CSS (minified) | 26.11 KB  | 4.09 KB  |
+| `borda.css`        | CSS            | 29.21 KB  | 4.28 KB  |
 
 ## Tree-shaking
 
@@ -6493,6 +6504,10 @@ await borda.mount({
 When the tour mounts, focus moves to the first interactive element within the tooltip. The focus trap keeps tab navigation within the active tooltip, overlay close button, and skip checkbox — users cannot tab to elements behind the overlay.
 
 When the tour closes or finishes, focus returns to the previously focused element.
+
+## Reduced motion
+
+Borda respects the OS/browser `prefers-reduced-motion: reduce` media query out of the box. When reduced motion is requested, tooltip enter/exit animations, glide transitions, and overlay spotlight transitions are disabled in both JS and CSS, and automatic scrolling performs an instant jump instead of an animated scroll.
 
 ## ARIA attributes
 
