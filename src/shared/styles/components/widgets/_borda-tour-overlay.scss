@@ -11,7 +11,16 @@
 		pointer-events: all;
 
 		&--transitioning {
-			transition: d 350ms cubic-bezier(0.25, 0.1, 0.25, 1);
+			transition: d var(--rb-tour-overlay-transition-duration)
+				var(--rb-tour-overlay-transition-easing);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+
+		&__backdrop--transitioning {
+			transition: none;
 		}
 	}
 }

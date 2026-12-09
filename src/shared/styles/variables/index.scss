@@ -87,7 +87,9 @@ $variables: (
 
 	'rb-tour-overlay': (
 		'background': rgba(0, 0, 0, 0.45),
-		'z-index': 1000
+		'z-index': 1000,
+		'transition-duration': 350ms,
+		'transition-easing': cubic-bezier(0.25, 0.1, 0.25, 1)
 	),
 
 	'rb-tour-progress': (
