@@ -59,7 +59,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
 		label: 'Sticky target',
 		target: {
 			id: TARGET_ID.sticky,
-			name: 'Sticky',
+			name: 'Step 5',
 			badge: 'position: sticky',
 			isSticky: true
 		}
@@ -69,7 +69,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
 /** The always-visible target pinned to the viewport corner, outside the scrolling page. */
 export const FIXED_TARGET: DemoTargetProps = {
 	id: TARGET_ID.fixed,
-	name: 'Fixed',
+	name: 'Step 6',
 	badge: 'position: fixed',
 	isFixed: true
 };
