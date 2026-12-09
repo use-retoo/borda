@@ -1,10 +1,10 @@
 import { BordaEvent } from '@/entities/event';
 import type { BordaEventEmitter } from '@/entities/event';
 
+import { DEFAULT_STORAGE_KEY } from '../constants';
+
 import type { UseBordaConfigReturns } from '../../../model';
 import type { UseBordaSkipReturns } from '../types';
-
-const DEFAULT_STORAGE_KEY = 'borda-tour-skipped';
 
 /**
  * Manages the "don't show again" skip feature.
