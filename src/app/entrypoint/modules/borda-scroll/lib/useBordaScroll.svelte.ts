@@ -216,8 +216,8 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 
 			const cancel = () => {
 				if (cancelled) return;
-
 				cancelled = true;
+
 				detachUserInterrupt();
 
 				if (frameId !== null) window.cancelAnimationFrame(frameId);
