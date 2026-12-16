@@ -127,6 +127,32 @@ Tour progress shows the user's position in the tour. Three visual variants are a
       Custom inline styles
     </td>
   </tr>
+  
+  <tr>
+    <td>
+      <code>
+        customHtml
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        Partial<BordaTourProgressComponentHtml>
+      </code>
+    </td>
+    
+    <td>
+      —
+    </td>
+    
+    <td>
+      Custom HTML override (<code>
+        { progress }
+      </code>
+      
+      )
+    </td>
+  </tr>
 </tbody>
 </table>
 
@@ -177,7 +203,11 @@ await borda.mount({
     </td>
     
     <td>
-      "Step 2 of 5" label
+      <code>
+        "2 / 5"
+      </code>
+      
+       step counter
     </td>
   </tr>
   
@@ -224,5 +254,6 @@ interface BordaTourProgressProps {
   aria: Partial<ComponentAriaProps>;
   customClasses: Partial<BordaTourProgressComponentClasses>;
   customStyles: Partial<BordaTourProgressComponentStyles>;
+  customHtml: Partial<BordaTourProgressComponentHtml>;
 }
 ```

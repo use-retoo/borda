@@ -1,48 +1,86 @@
 # Usage
 
-> Use the custom element in HTML with attributes and properties.
+> Use borda-tour-widget in HTML — mount via DOM element, pass config, and manage instances.
 
-After registration, use `<borda-tour-widget>` like any HTML element. Pass configuration through attributes or JavaScript properties.
+Add the element to HTML and call `.mount()` with a `BordaConfig`:
 
-## HTML attributes
-
-```html
+```html [page.html]
 <borda-tour-widget></borda-tour-widget>
 ```
 
-## JavaScript properties
+```ts [app.ts]
+import { ComponentPlacement } from '@retoo/borda';
 
-Set the config programmatically after the element is in the DOM:
+const el = document.querySelector('borda-tour-widget');
 
-```ts
-const widget = document.querySelector('borda-tour-widget');
-
-widget.config = {
+const instance = await el.mount({
   steps: [
     {
       target: '#sidebar',
       title: 'Navigation',
       description: 'Browse sections here.',
-      placement: 'middle-end',
+      placement: ComponentPlacement.MIDDLE_END,
     },
   ],
-};
+});
 ```
 
-## Framework integration
+The method returns a `Promise<BordaInstance>` — the same instance object you get when mounting through `borda.mount()`, with full access to the tour controller, config, visibility, skip, scroll, and animation APIs.
 
-The custom element works in any framework — React, Vue, Angular, Svelte, or vanilla HTML:
+## Updating config
 
-```html
-<!-- Vue -->
-<borda-tour-widget :config="tourConfig" />
+If the widget is already mounted, a repeated call to `.mount()` will not create a new instance. Instead, it updates the existing config through `setConfig()`, keeping the current widget state intact:
 
-<!-- React -->
-<borda-tour-widget config={tourConfig} />
+```ts
+// First call — mounts the widget
+await el.mount({ steps: initialSteps });
 
-<!-- Vanilla HTML -->
-<script>
-  const el = document.querySelector('borda-tour-widget');
-  el.config = { steps: [...] };
-</script>
+// Second call — updates the config without remounting
+await el.mount({ steps: updatedSteps });
+```
+
+For partial updates, use the instance directly:
+
+```ts
+const instance = await el.mount({ steps });
+
+instance.config.mergeConfig({ size: ComponentSize.LG });
+```
+
+## Instance access
+
+The element exposes `instance` and `borda` properties:
+
+```ts
+el.instance;
+el.borda;
+```
+
+Both are `null` before `.mount()` is called.
+
+## Unmounting
+
+```ts
+await el.unmount();
+```
+
+Removes the widget from the element and resets `instance` and `borda` to `null`. Also fires automatically when the element is removed from the DOM.
+
+## Programmatic creation
+
+```ts
+const el = document.createElement('borda-tour-widget');
+
+document.body.appendChild(el);
+
+const instance = await el.mount({
+  steps: [
+    {
+      target: '#sidebar',
+      title: 'Navigation',
+      description: 'Browse sections here.',
+      placement: ComponentPlacement.MIDDLE_END,
+    },
+  ],
+});
 ```

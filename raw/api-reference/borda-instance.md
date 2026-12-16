@@ -49,6 +49,24 @@ const instance = await borda.mount({ steps: [...] });
   <tr>
     <td>
       <code>
+        component
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        BordaRef
+      </code>
+    </td>
+    
+    <td>
+      Reference to the mounted Svelte component
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
         config
       </code>
     </td>

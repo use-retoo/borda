@@ -47,7 +47,7 @@ The skip feature adds a "Don't show again" checkbox to the tooltip. When checked
     
     <td>
       <code>
-        borda-skip
+        borda-tour-skipped
       </code>
     </td>
     

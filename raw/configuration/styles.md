@@ -199,13 +199,83 @@ Visual appearance is fully customizable through CSS custom properties defined on
   <tr>
     <td>
       <code>
-        --rb-tour-tooltip-max-width
+        --rb-tour-tooltip-max-width-xs
       </code>
     </td>
     
     <td>
       <code>
-        calc(100vw - 32px)
+        280px
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-max-width-sm
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        320px
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-max-width-md
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        380px
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-max-width-lg
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        440px
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-max-width-xl
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        500px
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-max-width-xxl
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        560px
       </code>
     </td>
   </tr>
@@ -2635,7 +2705,12 @@ All CSS custom properties with their default values:
   --rb-tour-tooltip-min-width-lg: 400px;
   --rb-tour-tooltip-min-width-xl: 460px;
   --rb-tour-tooltip-min-width-xxl: 520px;
-  --rb-tour-tooltip-max-width: calc(100vw - 32px);
+  --rb-tour-tooltip-max-width-xs: 280px;
+  --rb-tour-tooltip-max-width-sm: 320px;
+  --rb-tour-tooltip-max-width-md: 380px;
+  --rb-tour-tooltip-max-width-lg: 440px;
+  --rb-tour-tooltip-max-width-xl: 500px;
+  --rb-tour-tooltip-max-width-xxl: 560px;
   --rb-tour-tooltip-padding-xs: 10px;
   --rb-tour-tooltip-padding-sm: 12px;
   --rb-tour-tooltip-padding-md: 16px;

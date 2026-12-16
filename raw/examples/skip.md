@@ -13,7 +13,7 @@ A common onboarding pattern: show the tour once, let users opt out, and don't bo
 <div id="how-it-works-content">
 
 1. Borda checks `localStorage` for the skip flag under the configured key.
-2. If the flag is set, `borda.mount()` still works — but your app can skip calling it entirely.
+2. If the flag is set, `borda.mount()` automatically mounts the tour hidden — or your app can check `localStorage` and skip calling it entirely.
 3. When the user checks "Don't show again", the flag is written to `localStorage` automatically.
 4. On the next visit, your app reads the flag and skips the onboarding.
 

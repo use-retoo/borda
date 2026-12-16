@@ -1,44 +1,33 @@
 # DOM Events
 
-> Listen to tour and widget events on the custom element via addEventListener.
+> Listen to borda:mount and borda:unmount events on the custom element via addEventListener.
 
-The custom element dispatches all `BordaEvent` values as standard `CustomEvent` instances on the DOM element itself. Both bubble and cross shadow DOM boundaries (`composed: true`).
+The custom element dispatches two events on the DOM element itself. Both bubble and cross shadow DOM boundaries (`composed: true`).
 
-Events fire with the same names as the `BordaEvent` enum values — `tour:start`, `tour:finish`, `close:click`, and so on. The `event.detail` payload matches the data emitted on the internal event bus.
+## borda:mount
 
-## Listening
+Fires after `.mount()` completes. The `BordaInstance` is available in `event.detail` — use it to subscribe to tour and widget events via `instance.api.events`:
 
 ```ts
-const widget = document.querySelector('borda-tour-widget');
+import { BordaEvent } from '@retoo/borda';
 
-widget.addEventListener('tour:start', () => {
-  console.log('Onboarding started');
-});
+el.addEventListener('borda:mount', (event) => {
+  const instance = event.detail;
 
-widget.addEventListener('tour:finish', () => {
-  console.log('Onboarding completed');
-});
-
-widget.addEventListener('tour:step-change', (event) => {
-  console.log('Step changed', event.detail);
-});
-
-widget.addEventListener('tour:close', () => {
-  console.log('Onboarding dismissed');
+  instance.api.events.on(BordaEvent.ON_TOUR_FINISH, () => {
+    console.log('Onboarding completed');
+  });
 });
 ```
 
-## Removing listeners
+## borda:unmount
 
-Use standard `removeEventListener` — pass the same handler reference:
+Fires after `.unmount()` completes or when the element is removed from the DOM. No detail payload:
 
 ```ts
-const handler = () => console.log('finished');
-
-widget.addEventListener('tour:finish', handler);
-
-// Later
-widget.removeEventListener('tour:finish', handler);
+el.addEventListener('borda:unmount', () => {
+  console.log('Widget unmounted');
+});
 ```
 
 ## Event summary
@@ -66,220 +55,30 @@ widget.removeEventListener('tour:finish', handler);
   <tr>
     <td>
       <code>
-        tour:start
+        borda:mount
       </code>
     </td>
     
     <td>
-      Tour initialises on mount
+      Widget is mounted via the element
     </td>
     
     <td>
-      —
+      <code>
+        BordaInstance
+      </code>
     </td>
   </tr>
   
   <tr>
     <td>
       <code>
-        tour:finish
+        borda:unmount
       </code>
     </td>
     
     <td>
-      Last step is completed
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        tour:close
-      </code>
-    </td>
-    
-    <td>
-      Tour is dismissed before completion
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        tour:next
-      </code>
-    </td>
-    
-    <td>
-      User advances to the next step
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        tour:prev
-      </code>
-    </td>
-    
-    <td>
-      User navigates to the previous step
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        tour:step-change
-      </code>
-    </td>
-    
-    <td>
-      Active step changes
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        close:click
-      </code>
-    </td>
-    
-    <td>
-      Close button is clicked
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        overlay:click
-      </code>
-    </td>
-    
-    <td>
-      Overlay backdrop is clicked
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        skip:change
-      </code>
-    </td>
-    
-    <td>
-      Skip checkbox changes
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        skip:clear
-      </code>
-    </td>
-    
-    <td>
-      Skip state is cleared
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        visibility:show
-      </code>
-    </td>
-    
-    <td>
-      Widget becomes visible
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        visibility:hide
-      </code>
-    </td>
-    
-    <td>
-      Widget becomes hidden
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        keyboard:next
-      </code>
-    </td>
-    
-    <td>
-      ArrowRight is pressed
-    </td>
-    
-    <td>
-      —
-    </td>
-  </tr>
-  
-  <tr>
-    <td>
-      <code>
-        keyboard:prev
-      </code>
-    </td>
-    
-    <td>
-      ArrowLeft is pressed
+      Widget is unmounted or element is removed from DOM
     </td>
     
     <td>
@@ -288,9 +87,3 @@ widget.removeEventListener('tour:finish', handler);
   </tr>
 </tbody>
 </table>
-
-## Notes
-
-- Events bubble and are composed, so they cross shadow DOM boundaries.
-- Use standard `addEventListener` / `removeEventListener` — no custom API needed.
-- All handlers are automatically cleaned up when the element is removed from the DOM.

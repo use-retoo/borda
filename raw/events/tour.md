@@ -117,6 +117,24 @@ Tour events fire during the tour lifecycle — when it starts, finishes, closes,
   <tr>
     <td>
       <code>
+        ON_TOUR_ERROR
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        tour:error
+      </code>
+    </td>
+    
+    <td>
+      A step target fails to resolve to a DOM element, just before the tour closes
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
         ON_TOUR_STEP_CHANGE
       </code>
     </td>

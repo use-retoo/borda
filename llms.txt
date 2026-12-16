@@ -65,8 +65,8 @@
 ## Custom Element
 
 - [Setup](https://use-retoo.github.io/borda/raw/custom-element/setup.md): Register the custom element with defineBordaElement() and connect styles.
-- [Usage](https://use-retoo.github.io/borda/raw/custom-element/usage.md): Use the custom element in HTML with attributes and properties.
-- [DOM Events](https://use-retoo.github.io/borda/raw/custom-element/events.md): Listen to tour and widget events on the custom element via addEventListener.
+- [Usage](https://use-retoo.github.io/borda/raw/custom-element/usage.md): Use borda-tour-widget in HTML — mount via DOM element, pass config, and manage instances.
+- [DOM Events](https://use-retoo.github.io/borda/raw/custom-element/events.md): Listen to borda:mount and borda:unmount events on the custom element via addEventListener.
 
 ## Examples
 

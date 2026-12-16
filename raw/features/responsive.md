@@ -36,7 +36,7 @@ await borda.mount({
 });
 ```
 
-When the viewport width matches a breakpoint, its overrides are merged on top of the base config. Multiple breakpoints can be active simultaneously — they stack in ascending order.
+When the viewport width matches a breakpoint, its overrides are merged on top of the base config. Breakpoints are evaluated in ascending order — the smallest matching `max-width` breakpoint wins, so only one breakpoint layer is active at a time.
 
 ## How it works
 

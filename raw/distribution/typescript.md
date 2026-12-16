@@ -340,6 +340,7 @@ enum BordaEvent {
   ON_TOUR_CLOSE = 'tour:close',
   ON_TOUR_NEXT = 'tour:next',
   ON_TOUR_PREV = 'tour:prev',
+  ON_TOUR_ERROR = 'tour:error',
   ON_KEYBOARD_NEXT = 'keyboard:next',
   ON_KEYBOARD_PREV = 'keyboard:prev',
   ON_TOUR_STEP_CHANGE = 'tour:step-change',

@@ -127,7 +127,7 @@ instance.skip.set(true);
 instance.skip.clear();
 
 // Read the storage key
-console.log(instance.skip.storageKey); // e.g. "borda-skip"
+console.log(instance.skip.storageKey); // e.g. "borda-tour-skipped"
 ```
 
 ## Events

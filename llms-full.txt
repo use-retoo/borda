@@ -148,7 +148,7 @@ See the **Basic Setup** example for a complete onboarding flow with multiple ste
 
 ## Bundle size
 
-The production bundle weighs **\~48 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
+The production bundle weighs **\~46 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
 
 ::div{#bundle-callout}
   :::callout
@@ -1542,9 +1542,9 @@ The skip feature adds a "Don't show again" checkbox to the tooltip. When checked
 
 ## Config
 
-| Property     | Type     | Default      | Description                                       |
-| ------------ | -------- | ------------ | ------------------------------------------------- |
-| `storageKey` | `string` | `borda-skip` | Key used in localStorage to persist the skip flag |
+| Property     | Type     | Default              | Description                                       |
+| ------------ | -------- | -------------------- | ------------------------------------------------- |
+| `storageKey` | `string` | `borda-tour-skipped` | Key used in localStorage to persist the skip flag |
 
 ::borda-container
   :::borda-component
@@ -1651,7 +1651,12 @@ Visual appearance is fully customizable through CSS custom properties defined on
 | `--rb-tour-tooltip-border-radius`      | `14px`                             |
 | `--rb-tour-tooltip-shadow`             | `0 4px 16px rgba(0, 0, 0, 0.08)`   |
 | `--rb-tour-tooltip-z-index`            | `1010`                             |
-| `--rb-tour-tooltip-max-width`          | `calc(100vw - 32px)`               |
+| `--rb-tour-tooltip-max-width-xs`       | `280px`                            |
+| `--rb-tour-tooltip-max-width-sm`       | `320px`                            |
+| `--rb-tour-tooltip-max-width-md`       | `380px`                            |
+| `--rb-tour-tooltip-max-width-lg`       | `440px`                            |
+| `--rb-tour-tooltip-max-width-xl`       | `500px`                            |
+| `--rb-tour-tooltip-max-width-xxl`      | `560px`                            |
 | `--rb-tour-tooltip-min-width-xs`       | `240px`                            |
 | `--rb-tour-tooltip-min-width-sm`       | `280px`                            |
 | `--rb-tour-tooltip-min-width-md`       | `340px`                            |
@@ -2009,7 +2014,12 @@ All CSS custom properties with their default values:
   --rb-tour-tooltip-min-width-lg: 400px;
   --rb-tour-tooltip-min-width-xl: 460px;
   --rb-tour-tooltip-min-width-xxl: 520px;
-  --rb-tour-tooltip-max-width: calc(100vw - 32px);
+  --rb-tour-tooltip-max-width-xs: 280px;
+  --rb-tour-tooltip-max-width-sm: 320px;
+  --rb-tour-tooltip-max-width-md: 380px;
+  --rb-tour-tooltip-max-width-lg: 440px;
+  --rb-tour-tooltip-max-width-xl: 500px;
+  --rb-tour-tooltip-max-width-xxl: 560px;
   --rb-tour-tooltip-padding-xs: 10px;
   --rb-tour-tooltip-padding-sm: 12px;
   --rb-tour-tooltip-padding-md: 16px;
@@ -2493,6 +2503,7 @@ Tour progress shows the user's position in the tour. Three visual variants are a
 | `aria`          | `Partial<ComponentAriaProps>`                | —       | ARIA attributes                          |
 | `customClasses` | `Partial<BordaTourProgressComponentClasses>` | —       | Custom CSS classes                       |
 | `customStyles`  | `Partial<BordaTourProgressComponentStyles>`  | —       | Custom inline styles                     |
+| `customHtml`    | `Partial<BordaTourProgressComponentHtml>`    | —       | Custom HTML override (`{ progress }`)    |
 
 ```ts
 import { BordaTourProgressVariant } from '@retoo/borda';
@@ -2510,7 +2521,7 @@ await borda.mount({
 | Variant | Description                                  |
 | ------- | -------------------------------------------- |
 | `DOTS`  | One dot per step, filled for completed steps |
-| `TEXT`  | "Step 2 of 5" label                          |
+| `TEXT`  | `"2 / 5"` step counter                       |
 | `LINE`  | Linear progress bar                          |
 
 ## Disabling
@@ -2542,6 +2553,7 @@ interface BordaTourProgressProps {
   aria: Partial<ComponentAriaProps>;
   customClasses: Partial<BordaTourProgressComponentClasses>;
   customStyles: Partial<BordaTourProgressComponentStyles>;
+  customHtml: Partial<BordaTourProgressComponentHtml>;
 }
 ```
 
@@ -2770,7 +2782,7 @@ await borda.mount({
 });
 ```
 
-When the viewport width matches a breakpoint, its overrides are merged on top of the base config. Multiple breakpoints can be active simultaneously — they stack in ascending order.
+When the viewport width matches a breakpoint, its overrides are merged on top of the base config. Breakpoints are evaluated in ascending order — the smallest matching `max-width` breakpoint wins, so only one breakpoint layer is active at a time.
 
 ## How it works
 
@@ -3183,6 +3195,7 @@ const instance = await borda.mount({ steps: [...] });
 | Property     | Type                    | Description                                |
 | ------------ | ----------------------- | ------------------------------------------ |
 | `api`        | `BordaApi`              | Tour controller, components, and event bus |
+| `component`  | `BordaRef`              | Reference to the mounted Svelte component  |
 | `config`     | `UseBordaConfigReturns` | Reactive config store                      |
 | `responsive` | `BordaResponsiveApi`    | Active breakpoint info                     |
 | `scroll`     | `BordaScrollApi`        | Scroll-to-target API                       |
@@ -3452,7 +3465,7 @@ instance.skip.set(true);
 instance.skip.clear();
 
 // Read the storage key
-console.log(instance.skip.storageKey); // e.g. "borda-skip"
+console.log(instance.skip.storageKey); // e.g. "borda-tour-skipped"
 ```
 
 ## Events
@@ -3512,14 +3525,15 @@ Tour events fire during the tour lifecycle — when it starts, finishes, closes,
 
 ## Events
 
-| Event                 | String value       | When                                              |
-| --------------------- | ------------------ | ------------------------------------------------- |
-| `ON_TOUR_START`       | `tour:start`       | Tour initialises on mount                         |
-| `ON_TOUR_FINISH`      | `tour:finish`      | Last step is completed                            |
-| `ON_TOUR_CLOSE`       | `tour:close`       | Tour is dismissed before completion               |
-| `ON_TOUR_NEXT`        | `tour:next`        | User advances to the next step (not on last step) |
-| `ON_TOUR_PREV`        | `tour:prev`        | User navigates to the previous step               |
-| `ON_TOUR_STEP_CHANGE` | `tour:step-change` | Active step changes (any navigation)              |
+| Event                 | String value       | When                                                                         |
+| --------------------- | ------------------ | ---------------------------------------------------------------------------- |
+| `ON_TOUR_START`       | `tour:start`       | Tour initialises on mount                                                    |
+| `ON_TOUR_FINISH`      | `tour:finish`      | Last step is completed                                                       |
+| `ON_TOUR_CLOSE`       | `tour:close`       | Tour is dismissed before completion                                          |
+| `ON_TOUR_NEXT`        | `tour:next`        | User advances to the next step (not on last step)                            |
+| `ON_TOUR_PREV`        | `tour:prev`        | User navigates to the previous step                                          |
+| `ON_TOUR_ERROR`       | `tour:error`       | A step target fails to resolve to a DOM element, just before the tour closes |
+| `ON_TOUR_STEP_CHANGE` | `tour:step-change` | Active step changes (any navigation)                                         |
 
 ## Usage
 
@@ -3735,117 +3749,126 @@ When using a script tag instead of a bundler, the registration function is on `w
 
 # Usage
 
-After registration, use `<borda-tour-widget>` like any HTML element. Pass configuration through attributes or JavaScript properties.
+Add the element to HTML and call `.mount()` with a `BordaConfig`:
 
-## HTML attributes
-
-```html
+```html [page.html]
 <borda-tour-widget></borda-tour-widget>
 ```
 
-## JavaScript properties
+```ts [app.ts]
+import { ComponentPlacement } from '@retoo/borda';
 
-Set the config programmatically after the element is in the DOM:
+const el = document.querySelector('borda-tour-widget');
 
-```ts
-const widget = document.querySelector('borda-tour-widget');
-
-widget.config = {
+const instance = await el.mount({
   steps: [
     {
       target: '#sidebar',
       title: 'Navigation',
       description: 'Browse sections here.',
-      placement: 'middle-end',
+      placement: ComponentPlacement.MIDDLE_END,
     },
   ],
-};
+});
 ```
 
-## Framework integration
+The method returns a `Promise<BordaInstance>` — the same instance object you get when mounting through `borda.mount()`, with full access to the tour controller, config, visibility, skip, scroll, and animation APIs.
 
-The custom element works in any framework — React, Vue, Angular, Svelte, or vanilla HTML:
+## Updating config
 
-```html
-<!-- Vue -->
-<borda-tour-widget :config="tourConfig" />
+If the widget is already mounted, a repeated call to `.mount()` will not create a new instance. Instead, it updates the existing config through `setConfig()`, keeping the current widget state intact:
 
-<!-- React -->
-<borda-tour-widget config={tourConfig} />
+```ts
+// First call — mounts the widget
+await el.mount({ steps: initialSteps });
 
-<!-- Vanilla HTML -->
-<script>
-  const el = document.querySelector('borda-tour-widget');
-  el.config = { steps: [...] };
-</script>
+// Second call — updates the config without remounting
+await el.mount({ steps: updatedSteps });
+```
+
+For partial updates, use the instance directly:
+
+```ts
+const instance = await el.mount({ steps });
+
+instance.config.mergeConfig({ size: ComponentSize.LG });
+```
+
+## Instance access
+
+The element exposes `instance` and `borda` properties:
+
+```ts
+el.instance;
+el.borda;
+```
+
+Both are `null` before `.mount()` is called.
+
+## Unmounting
+
+```ts
+await el.unmount();
+```
+
+Removes the widget from the element and resets `instance` and `borda` to `null`. Also fires automatically when the element is removed from the DOM.
+
+## Programmatic creation
+
+```ts
+const el = document.createElement('borda-tour-widget');
+
+document.body.appendChild(el);
+
+const instance = await el.mount({
+  steps: [
+    {
+      target: '#sidebar',
+      title: 'Navigation',
+      description: 'Browse sections here.',
+      placement: ComponentPlacement.MIDDLE_END,
+    },
+  ],
+});
 ```
 
 
 # DOM Events
 
-The custom element dispatches all `BordaEvent` values as standard `CustomEvent` instances on the DOM element itself. Both bubble and cross shadow DOM boundaries (`composed: true`).
+The custom element dispatches two events on the DOM element itself. Both bubble and cross shadow DOM boundaries (`composed: true`).
 
-Events fire with the same names as the `BordaEvent` enum values — `tour:start`, `tour:finish`, `close:click`, and so on. The `event.detail` payload matches the data emitted on the internal event bus.
+## borda\:mount
 
-## Listening
+Fires after `.mount()` completes. The `BordaInstance` is available in `event.detail` — use it to subscribe to tour and widget events via `instance.api.events`:
 
 ```ts
-const widget = document.querySelector('borda-tour-widget');
+import { BordaEvent } from '@retoo/borda';
 
-widget.addEventListener('tour:start', () => {
-  console.log('Onboarding started');
-});
+el.addEventListener('borda:mount', (event) => {
+  const instance = event.detail;
 
-widget.addEventListener('tour:finish', () => {
-  console.log('Onboarding completed');
-});
-
-widget.addEventListener('tour:step-change', (event) => {
-  console.log('Step changed', event.detail);
-});
-
-widget.addEventListener('tour:close', () => {
-  console.log('Onboarding dismissed');
+  instance.api.events.on(BordaEvent.ON_TOUR_FINISH, () => {
+    console.log('Onboarding completed');
+  });
 });
 ```
 
-## Removing listeners
+## borda\:unmount
 
-Use standard `removeEventListener` — pass the same handler reference:
+Fires after `.unmount()` completes or when the element is removed from the DOM. No detail payload:
 
 ```ts
-const handler = () => console.log('finished');
-
-widget.addEventListener('tour:finish', handler);
-
-// Later
-widget.removeEventListener('tour:finish', handler);
+el.addEventListener('borda:unmount', () => {
+  console.log('Widget unmounted');
+});
 ```
 
 ## Event summary
 
-| Event              | Fires when                          | `event.detail` |
-| ------------------ | ----------------------------------- | -------------- |
-| `tour:start`       | Tour initialises on mount           | —              |
-| `tour:finish`      | Last step is completed              | —              |
-| `tour:close`       | Tour is dismissed before completion | —              |
-| `tour:next`        | User advances to the next step      | —              |
-| `tour:prev`        | User navigates to the previous step | —              |
-| `tour:step-change` | Active step changes                 | —              |
-| `close:click`      | Close button is clicked             | —              |
-| `overlay:click`    | Overlay backdrop is clicked         | —              |
-| `skip:change`      | Skip checkbox changes               | —              |
-| `skip:clear`       | Skip state is cleared               | —              |
-| `visibility:show`  | Widget becomes visible              | —              |
-| `visibility:hide`  | Widget becomes hidden               | —              |
-| `keyboard:next`    | ArrowRight is pressed               | —              |
-| `keyboard:prev`    | ArrowLeft is pressed                | —              |
-
-## Notes
-
-- Events bubble and are composed, so they cross shadow DOM boundaries.
-- Use standard `addEventListener` / `removeEventListener` — no custom API needed.
-- All handlers are automatically cleaned up when the element is removed from the DOM.
+| Event           | Fires when                                         | `event.detail`  |
+| --------------- | -------------------------------------------------- | --------------- |
+| `borda:mount`   | Widget is mounted via the element                  | `BordaInstance` |
+| `borda:unmount` | Widget is unmounted or element is removed from DOM | —               |
 
 
 # Basic Setup
@@ -3863,6 +3886,7 @@ Adjust any control below, then click **Start Tour** to mount the widget with you
 ```ts [main.ts]
 import {
   useBorda,
+  AnimationEffect,
   ComponentPlacement,
   ComponentSize,
   ComponentShape,
@@ -3906,8 +3930,8 @@ const instance = await borda.mount({
   animation: {
     isEnabled: true,
     tooltip: {
-      enter: 'scale',
-      exit: 'scale',
+      enter: AnimationEffect.SCALE,
+      exit: AnimationEffect.SCALE,
       enterDuration: 200,
       exitDuration: 150,
     },
@@ -4235,8 +4259,8 @@ Apply different component overrides at different breakpoints. Resize the browser
         placement: top-start
       - target: "#code-block"
         title: Breakpoint config
-        description: Each breakpoint key is a pixel width — the first matching
-          breakpoint from largest to smallest wins.
+        description: Each breakpoint key is a max-width in pixels — the smallest
+          matching breakpoint wins.
         placement: top-start
       - target: "#code-block"
         title: MatchMedia
@@ -5102,22 +5126,6 @@ Each step can override global component settings. These overrides are active onl
                 border: "1px solid #d1d5db"
         tourSkip: false
       - target: "#code"
-        title: Locked step
-        description: Progress and close button are hidden — must click the finish button.
-        placement: middle-end
-        tourProgress: false
-        closeButton: false
-        tourButtons:
-          finish:
-            label: All done!
-            customStyles:
-              root:
-                background: "#8b5cf6"
-                color: "#fff"
-                borderRadius: 6px
-                border: none
-                padding: 6px 20px
-      - target: "#code"
         title: Code section
         description: The code block shows the full config with per-step overrides.
         placement: top-start
@@ -5151,6 +5159,22 @@ Each step can override global component settings. These overrides are active onl
         description: Overrides are active only while that step is displayed — global
           config is restored on navigation.
         placement: top-end
+      - target: "#code-block"
+        title: Locked step
+        description: Progress and close button are hidden — must click the finish button.
+        placement: top-center
+        tourProgress: false
+        closeButton: false
+        tourButtons:
+          finish:
+            label: All done!
+            customStyles:
+              root:
+                background: "#8b5cf6"
+                color: "#fff"
+                borderRadius: 6px
+                border: none
+                padding: 6px 20px
     scroll:
       block: center
       duration: 400
@@ -5234,77 +5258,73 @@ Keyboard control is enabled by default. Disable it for tours where keyboard inpu
 
 ## Enabled (default)
 
-::div{#enabled-demo}
-  :::borda-container
-    ::::borda-component
-    ---
-    config:
-      steps:
-        - target: "#page-header"
-          title: Page header
-          description: Every page starts with a header — the spotlight draws attention to it.
-          placement: bottom-start
-        - target: "#keyboard-description"
-          title: Description
-          description: Keyboard control is enabled by default — no extra configuration needed.
-          placement: bottom-start
-        - target: "#keys-table"
-          title: Key bindings
-          description: ArrowRight for next, ArrowLeft for previous, Escape to close the tour.
-          placement: middle-end
-        - target: "#enabled-default"
-          title: Enabled section
-          description: hasKeyboardControl is set to true — arrow keys and Escape navigate
-            the tour.
-          placement: top-start
-        - target: "#enabled-code"
-          title: Code
-          description:
-            The code shows the config with hasKeyboardControl: true.
-            placement: top-end
-      scroll:
-        block: center
-        duration: 400
-      tour:
-        hasKeyboardControl: true
-    ---
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#page-header"
+        title: Page header
+        description: Every page starts with a header — the spotlight draws attention to it.
+        placement: bottom-start
+      - target: "#keyboard-description"
+        title: Description
+        description: Keyboard control is enabled by default — no extra configuration needed.
+        placement: bottom-start
+      - target: "#keys-table"
+        title: Key bindings
+        description: ArrowRight for next, ArrowLeft for previous, Escape to close the tour.
+        placement: middle-end
+      - target: "#enabled-default"
+        title: Enabled section
+        description: hasKeyboardControl is set to true — arrow keys and Escape navigate
+          the tour.
+        placement: top-start
+      - target: "#enabled-code"
+        title: Code
+        description:
+          The code shows the config with hasKeyboardControl: true.
+          placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    tour:
+      hasKeyboardControl: true
+  ---
   :::
+::
 
-  :::div{#enabled-code}
-  ```ts
-  await borda.mount({
-    steps: [...],
-    tour: { hasKeyboardControl: true },
-  });
-  ```
-  :::
+::div{#enabled-code}
+```ts
+await borda.mount({
+  steps: [...],
+  tour: { hasKeyboardControl: true },
+});
+```
+::
 
 ## Disabled
 
-  :::div{#disabled-demo}
-    ::::borda-container
-      :::::borda-component
-      ---
-      config:
-        steps:
-          - target: "#disabled"
-            title: Disabled section
-            description: hasKeyboardControl is set to false — arrow keys and Escape are ignored.
-            placement: bottom-start
-          - target: "#disabled-code"
-            title: Code
-            description:
-              The code shows the config with hasKeyboardControl: false.
-              placement: top-end
-        scroll:
-          block: center
-          duration: 400
-        tour:
-          hasKeyboardControl: false
-      ---
-      :::::
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#disabled"
+        title: Disabled section
+        description: hasKeyboardControl is set to false — arrow keys and Escape are ignored.
+        placement: bottom-start
+      - target: "#disabled-code"
+        title: Code
+        description:
+          The code shows the config with hasKeyboardControl: false.
+          placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    tour:
+      hasKeyboardControl: false
+  ---
   :::
 ::
 
@@ -5328,7 +5348,7 @@ A common onboarding pattern: show the tour once, let users opt out, and don't bo
 
 ::div{#how-it-works-content}
 1. Borda checks `localStorage` for the skip flag under the configured key.
-2. If the flag is set, `borda.mount()` still works — but your app can skip calling it entirely.
+2. If the flag is set, `borda.mount()` automatically mounts the tour hidden — or your app can check `localStorage` and skip calling it entirely.
 3. When the user checks "Don't show again", the flag is written to `localStorage` automatically.
 4. On the next visit, your app reads the flag and skips the onboarding.
 
@@ -5430,90 +5450,87 @@ Borda supports four animation effects for tooltip enter/exit transitions. Each e
 
 ## Fade
 
-::div{#fade-demo}
-  :::borda-container
-    ::::borda-component
-    ---
-    config:
-      steps:
-        - target: "#page-header"
-          title: Page header
-          description: Every page starts with a header — the spotlight draws attention to it.
-          placement: bottom-start
-        - target: "#animation-description"
-          title: Description
-          description: Four animation effects — fade, scale, slide, and none. Each applied
-            independently.
-          placement: bottom-start
-        - target: "#fade"
-          title: Fade section
-          description: The fade effect transitions opacity from 0 to 1. enterDuration
-            200ms, exitDuration 150ms.
-          placement: middle-end
-        - target: "#fade-code"
-          title: Code
-          description: Set enter and exit to AnimationEffect.FADE with independent durations.
-          placement: top-end
-      scroll:
-        block: center
-        duration: 400
-      animation:
-        isEnabled: true
-        tooltip:
-          enter: fade
-          exit: fade
-          enterDuration: 200
-          exitDuration: 150
-    ---
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#page-header"
+        title: Page header
+        description: Every page starts with a header — the spotlight draws attention to it.
+        placement: bottom-start
+      - target: "#animation-description"
+        title: Description
+        description: Four animation effects — fade, scale, slide, and none. Each applied
+          independently.
+        placement: bottom-start
+      - target: "#fade"
+        title: Fade section
+        description: The fade effect transitions opacity from 0 to 1. enterDuration
+          200ms, exitDuration 150ms.
+        placement: middle-end
+      - target: "#fade-code"
+        title: Code
+        description: Set enter and exit to AnimationEffect.FADE with independent durations.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    animation:
+      isEnabled: true
+      tooltip:
+        enter: fade
+        exit: fade
+        enterDuration: 200
+        exitDuration: 150
+  ---
   :::
+::
 
-  :::div{#fade-code}
-  ```ts
-  await borda.mount({
-    steps: [...],
-    animation: {
-      isEnabled: true,
-      tooltip: {
-        enter: AnimationEffect.FADE,
-        exit: AnimationEffect.FADE,
-        enterDuration: 200,
-        exitDuration: 150,
-      },
+::div{#fade-code}
+```ts
+await borda.mount({
+  steps: [...],
+  animation: {
+    isEnabled: true,
+    tooltip: {
+      enter: AnimationEffect.FADE,
+      exit: AnimationEffect.FADE,
+      enterDuration: 200,
+      exitDuration: 150,
     },
-  });
-  ```
-  :::
+  },
+});
+```
+::
 
 ## Scale
 
-  :::div{#scale-demo}
-    ::::borda-container
-      :::::borda-component
-      ---
-      config:
-        steps:
-          - target: "#scale"
-            title: Scale section
-            description: The tooltip scales from 0 to full size, anchored at its center.
-            placement: bottom-start
-          - target: "#scale-code"
-            title: Code
-            description: Set enter and exit to AnimationEffect.SCALE for a zoom effect.
-            placement: top-end
-        scroll:
-          block: center
-          duration: 400
-        animation:
-          isEnabled: true
-          tooltip:
-            enter: scale
-            exit: scale
-            enterDuration: 200
-            exitDuration: 150
-      ---
-      :::::
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#scale"
+        title: Scale section
+        description: The tooltip scales smoothly from 0.92 to full size, anchored at its
+          center.
+        placement: bottom-start
+      - target: "#scale-code"
+        title: Code
+        description: Set enter and exit to AnimationEffect.SCALE for a zoom effect.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    animation:
+      isEnabled: true
+      tooltip:
+        enter: scale
+        exit: scale
+        enterDuration: 200
+        exitDuration: 150
+  ---
   :::
 ::
 
@@ -5536,37 +5553,35 @@ await borda.mount({
 
 ## No animation
 
-::div{#no-animation-demo}
-  :::borda-container
-    ::::borda-component
-    ---
-    config:
-      steps:
-        - target: "#no-animation"
-          title: No animation
-          description: The tooltip snaps to each position with zero transition time.
-          placement: bottom-start
-        - target: "#no-animation-code"
-          title: Code
-          description:
-            Set animation: false globally to disable all animations at once.
-            placement: top-end
-      scroll:
-        block: center
-        duration: 400
-      animation: false
-    ---
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#no-animation"
+        title: No animation
+        description: The tooltip snaps to each position with zero transition time.
+        placement: bottom-start
+      - target: "#no-animation-code"
+        title: Code
+        description:
+          Set animation: false globally to disable all animations at once.
+          placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    animation: false
+  ---
   :::
+::
 
-  :::div{#no-animation-code}
-  ```ts
-  await borda.mount({
-    steps: [...],
-    animation: false,
-  });
-  ```
-  :::
+::div{#no-animation-code}
+```ts
+await borda.mount({
+  steps: [...],
+  animation: false,
+});
+```
 ::
 
 
@@ -5578,77 +5593,73 @@ The tooltip transition controls how it moves from one step to the next. **Fade**
 
 ## Fade
 
-::div{#fade-demo}
-  :::borda-container
-    ::::borda-component
-    ---
-    config:
-      steps:
-        - target: "#page-header"
-          title: Page header
-          description: Every page starts with a header — the spotlight draws attention to it.
-          placement: bottom-start
-        - target: "#transition-description"
-          title: Description
-          description: Fade hides the tooltip while transitioning — glide keeps it visible
-            and slides.
-          placement: bottom-start
-        - target: "#fade"
-          title: Fade section
-          description: The tooltip fades out at its current position, then fades in at the
-            next step.
-          placement: middle-end
-        - target: "#fade-code"
-          title: Code
-          description: Set animation.tooltip.transition to fade for the default transition
-            behavior.
-          placement: top-end
-      scroll:
-        block: center
-        duration: 400
-      animation:
-        tooltip:
-          transition: fade
-    ---
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#page-header"
+        title: Page header
+        description: Every page starts with a header — the spotlight draws attention to it.
+        placement: bottom-start
+      - target: "#transition-description"
+        title: Description
+        description: Fade hides the tooltip while transitioning — glide keeps it visible
+          and slides.
+        placement: bottom-start
+      - target: "#fade"
+        title: Fade section
+        description: The tooltip fades out at its current position, then fades in at the
+          next step.
+        placement: middle-end
+      - target: "#fade-code"
+        title: Code
+        description: Set animation.tooltip.transition to fade for the default transition
+          behavior.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    animation:
+      tooltip:
+        transition: fade
+  ---
   :::
+::
 
-  :::div{#fade-code}
-  ```ts
-  await borda.mount({
-    steps: [...],
-    animation: {
-      tooltip: { transition: BordaTooltipTransition.FADE },
-    },
-  });
-  ```
-  :::
+::div{#fade-code}
+```ts
+await borda.mount({
+  steps: [...],
+  animation: {
+    tooltip: { transition: BordaTooltipTransition.FADE },
+  },
+});
+```
+::
 
 ## Glide
 
-  :::div{#glide-demo}
-    ::::borda-container
-      :::::borda-component
-      ---
-      config:
-        steps:
-          - target: "#glide"
-            title: Glide section
-            description: The tooltip stays visible and slides smoothly to the next position.
-            placement: bottom-start
-          - target: "#glide-code"
-            title: Code
-            description: Set animation.tooltip.transition to glide for continuous motion.
-            placement: top-end
-        scroll:
-          block: center
-          duration: 400
-        animation:
-          tooltip:
-            transition: glide
-      ---
-      :::::
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#glide"
+        title: Glide section
+        description: The tooltip stays visible and slides smoothly to the next position.
+        placement: bottom-start
+      - target: "#glide-code"
+        title: Code
+        description: Set animation.tooltip.transition to glide for continuous motion.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    animation:
+      tooltip:
+        transition: glide
+  ---
   :::
 ::
 
@@ -5672,72 +5683,68 @@ The progress indicator shows the user's position in the tour. Three visual varia
 
 ## Dots
 
-::div{#dots-demo}
-  :::borda-container
-    ::::borda-component
-    ---
-    config:
-      steps:
-        - target: "#page-header"
-          title: Page header
-          description: Every page starts with a header — the spotlight draws attention to it.
-          placement: bottom-start
-        - target: "#progress-description"
-          title: Description
-          description: Three visual variants — dots, text, and line. Or disable progress
-            entirely.
-          placement: bottom-start
-        - target: "#dots"
-          title: Dots section
-          description: The default variant — a row of dots, one per step, the active one
-            highlighted.
-          placement: middle-end
-        - target: "#dots-code"
-          title: Code
-          description: Set tourProgress.variant to dots — or pass false to hide it entirely.
-          placement: top-end
-      scroll:
-        block: center
-        duration: 400
-      tourProgress:
-        variant: dots
-    ---
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#page-header"
+        title: Page header
+        description: Every page starts with a header — the spotlight draws attention to it.
+        placement: bottom-start
+      - target: "#progress-description"
+        title: Description
+        description: Three visual variants — dots, text, and line. Or disable progress
+          entirely.
+        placement: bottom-start
+      - target: "#dots"
+        title: Dots section
+        description: The default variant — a row of dots, one per step, the active one
+          highlighted.
+        placement: middle-end
+      - target: "#dots-code"
+        title: Code
+        description: Set tourProgress.variant to dots — or pass false to hide it entirely.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    tourProgress:
+      variant: dots
+  ---
   :::
+::
 
-  :::div{#dots-code}
-  ```ts
-  await borda.mount({
-    steps: [...],
-    tourProgress: { variant: BordaTourProgressVariant.DOTS },
-  });
-  ```
-  :::
+::div{#dots-code}
+```ts
+await borda.mount({
+  steps: [...],
+  tourProgress: { variant: BordaTourProgressVariant.DOTS },
+});
+```
+::
 
 ## Text
 
-  :::div{#text-demo}
-    ::::borda-container
-      :::::borda-component
-      ---
-      config:
-        steps:
-          - target: "#text"
-            title: Text counter
-            description: Displays "Step 1 of N" — the format is customizable via the label prop.
-            placement: bottom-start
-          - target: "#text-code"
-            title: Code
-            description: Set tourProgress.variant to text for explicit step counts.
-            placement: top-end
-        scroll:
-          block: center
-          duration: 400
-        tourProgress:
-          variant: text
-      ---
-      :::::
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#text"
+        title: Text counter
+        description: Displays "1 / N" — customize the markup via customHtml.progress.
+        placement: bottom-start
+      - target: "#text-code"
+        title: Code
+        description: Set tourProgress.variant to text for explicit step counts.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    tourProgress:
+      variant: text
+  ---
   :::
 ::
 
@@ -5752,38 +5759,36 @@ await borda.mount({
 
 ## Line
 
-::div{#line-demo}
-  :::borda-container
-    ::::borda-component
-    ---
-    config:
-      steps:
-        - target: "#line"
-          title: Line
-          description: A horizontal bar fills from left to right as you advance through
-            the tour.
-          placement: bottom-start
-        - target: "#line-code"
-          title: Code
-          description: Set tourProgress.variant to line for a continuous progress bar.
-          placement: top-end
-      scroll:
-        block: center
-        duration: 400
-      tourProgress:
-        variant: line
-    ---
-    ::::
+::borda-container
+  :::borda-component
+  ---
+  config:
+    steps:
+      - target: "#line"
+        title: Line
+        description: A horizontal bar fills from left to right as you advance through
+          the tour.
+        placement: bottom-start
+      - target: "#line-code"
+        title: Code
+        description: Set tourProgress.variant to line for a continuous progress bar.
+        placement: top-end
+    scroll:
+      block: center
+      duration: 400
+    tourProgress:
+      variant: line
+  ---
   :::
+::
 
-  :::div{#line-code}
-  ```ts
-  await borda.mount({
-    steps: [...],
-    tourProgress: { variant: BordaTourProgressVariant.LINE },
-  });
-  ```
-  :::
+::div{#line-code}
+```ts
+await borda.mount({
+  steps: [...],
+  tourProgress: { variant: BordaTourProgressVariant.LINE },
+});
+```
 ::
 
 
@@ -5952,7 +5957,7 @@ For SSR or prerendering scenarios, Borda requires Node.js 16.0 or later. The Com
 
 # Bundle Size
 
-The production bundle (minified JS + CSS) weighs **\~48 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
+The production bundle (minified JS + CSS) weighs **\~46 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
 
 ## Distribution files
 
@@ -5960,14 +5965,14 @@ Each module format ships in two variants: a minified production build and an unm
 
 | File               | Format         | Raw       | Gzip     |
 | ------------------ | -------------- | --------- | -------- |
-| `borda.min.es.js`  | ES Module      | 154.09 KB | 43.76 KB |
-| `borda.min.umd.js` | UMD            | 159.80 KB | 44.09 KB |
-| `borda.min.cjs.js` | CommonJS       | 154.45 KB | 43.79 KB |
-| `borda.es.js`      | ES Module      | 397.63 KB | 97.80 KB |
-| `borda.umd.js`     | UMD            | 410.49 KB | 98.63 KB |
-| `borda.cjs.js`     | CommonJS       | 398.87 KB | 97.97 KB |
-| `borda.min.css`    | CSS (minified) | 26.11 KB  | 4.09 KB  |
-| `borda.css`        | CSS            | 29.21 KB  | 4.28 KB  |
+| `borda.min.es.js`  | ES Module      | 150.47 KB | 42.28 KB |
+| `borda.min.umd.js` | UMD            | 156.05 KB | 42.69 KB |
+| `borda.min.cjs.js` | CommonJS       | 150.81 KB | 42.32 KB |
+| `borda.es.js`      | ES Module      | 388.61 KB | 95.15 KB |
+| `borda.umd.js`     | UMD            | 401.17 KB | 96.00 KB |
+| `borda.cjs.js`     | CommonJS       | 389.82 KB | 95.31 KB |
+| `borda.min.css`    | CSS (minified) | 25.50 KB  | 3.99 KB  |
+| `borda.css`        | CSS            | 28.53 KB  | 4.18 KB  |
 
 ## Tree-shaking
 
@@ -6334,6 +6339,7 @@ enum BordaEvent {
   ON_TOUR_CLOSE = 'tour:close',
   ON_TOUR_NEXT = 'tour:next',
   ON_TOUR_PREV = 'tour:prev',
+  ON_TOUR_ERROR = 'tour:error',
   ON_KEYBOARD_NEXT = 'keyboard:next',
   ON_KEYBOARD_PREV = 'keyboard:prev',
   ON_TOUR_STEP_CHANGE = 'tour:step-change',

@@ -19,6 +19,7 @@ Adjust any control below, then click **Start Tour** to mount the widget with you
 ```ts [main.ts]
 import {
   useBorda,
+  AnimationEffect,
   ComponentPlacement,
   ComponentSize,
   ComponentShape,
@@ -62,8 +63,8 @@ const instance = await borda.mount({
   animation: {
     isEnabled: true,
     tooltip: {
-      enter: 'scale',
-      exit: 'scale',
+      enter: AnimationEffect.SCALE,
+      exit: AnimationEffect.SCALE,
       enterDuration: 200,
       exitDuration: 150,
     },
