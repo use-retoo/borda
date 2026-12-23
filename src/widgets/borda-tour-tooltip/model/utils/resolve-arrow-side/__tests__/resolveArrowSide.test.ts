@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ComponentPlacement } from '@/shared/enums';
 
-import { BordaTooltipArrowSide } from '../../enums';
+import { BordaTooltipArrowSide } from '../../../enums';
 import { resolveArrowSide } from '../index';
 
 describe('resolveArrowSide', () => {

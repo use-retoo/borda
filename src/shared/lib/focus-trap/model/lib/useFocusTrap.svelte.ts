@@ -67,19 +67,19 @@ export default function useFocusTrap({ getContainer }: UseFocusTrapProps): void 
 		const first = focusable[0];
 
 		/** Shift+Tab on the first element — wrap back to the last. */
-		const shouldWrapBackward = event.shiftKey && document.activeElement === first;
+		const isWrappingBackward = event.shiftKey && document.activeElement === first;
 
 		const last = focusable[focusable.length - 1];
 
 		/** Tab on the last element — wrap forward to the first. */
-		const shouldWrapForward = !event.shiftKey && document.activeElement === last;
+		const isWrappingForward = !event.shiftKey && document.activeElement === last;
 
-		if (shouldWrapBackward) {
+		if (isWrappingBackward) {
 			event.preventDefault();
 			last.focus({ preventScroll: true });
 		}
 
-		if (shouldWrapForward) {
+		if (isWrappingForward) {
 			event.preventDefault();
 			first.focus({ preventScroll: true });
 		}
@@ -132,9 +132,9 @@ export default function useFocusTrap({ getContainer }: UseFocusTrapProps): void 
 		previouslyFocused = document.activeElement as HTMLElement | null;
 
 		/** Make the container focusable as a neutral fallback when it has no focusable children yet. */
-		const hadTabIndex = container.hasAttribute('tabindex');
+		const isTabIndexPresent = container.hasAttribute('tabindex');
 
-		if (!hadTabIndex) container.tabIndex = -1;
+		if (!isTabIndexPresent) container.tabIndex = -1;
 
 		container.focus({ preventScroll: true });
 
@@ -145,7 +145,7 @@ export default function useFocusTrap({ getContainer }: UseFocusTrapProps): void 
 			document.removeEventListener('keydown', onKeydown, true);
 			document.removeEventListener('focusin', onFocusIn, true);
 
-			if (!hadTabIndex) container.removeAttribute('tabindex');
+			if (!isTabIndexPresent) container.removeAttribute('tabindex');
 
 			previouslyFocused?.focus({ preventScroll: true });
 			previouslyFocused = null;

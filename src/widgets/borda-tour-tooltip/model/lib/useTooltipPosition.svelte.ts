@@ -32,9 +32,9 @@ export default function useTooltipPosition({
 	getTargetElement,
 	getTooltipElement,
 	getPlacement,
-	getPadding,
 	getOffset,
 	getMargin,
+	getPadding,
 	getAutoPlacement,
 	getArrow,
 	getIsHidden
@@ -48,6 +48,10 @@ export default function useTooltipPosition({
 	let effectivePlacement = $state<ComponentPlacement>(ComponentPlacement.BOTTOM_START);
 
 	let arrowOffset = $state(0);
+
+	let lastTooltipWidth = 0;
+
+	let lastTooltipHeight = 0;
 
 	const viewport = useViewportSize();
 
@@ -69,7 +73,7 @@ export default function useTooltipPosition({
 
 	const arrow = $derived(getArrow());
 
-	const anchored = $derived(isViewportAnchored(target));
+	const isAnchored = $derived(isViewportAnchored(target));
 
 	const isHidden = $derived(getIsHidden());
 
@@ -81,69 +85,86 @@ export default function useTooltipPosition({
 	 * document position is scroll-invariant). Viewport-anchored targets use it
 	 * verbatim.
 	 */
-	function recompute() {
-		if (!target || !tooltip) return;
+	function recompute(
+		targetElement: HTMLElement | null,
+		tooltipElement: HTMLElement | null,
+		isTargetAnchored: boolean
+	) {
+		if (!targetElement || !tooltipElement) return;
+
+		lastTooltipWidth = tooltipElement.offsetWidth;
+		lastTooltipHeight = tooltipElement.offsetHeight;
+
+		const viewportSize = {
+			width: viewport.width,
+			height: viewport.height
+		};
 
 		const layout = useTooltipLayout({
-			target,
-			tooltip,
-			placement,
-			offset,
-			margin,
-			padding,
-			arrow,
-			autoPlacement,
-			viewport: {
-				width: viewport.width,
-				height: viewport.height
-			}
+			target: targetElement,
+			tooltip: tooltipElement,
+			placement: placement,
+			offset: offset,
+			margin: margin,
+			padding: padding,
+			autoPlacement: autoPlacement,
+			arrow: arrow,
+			viewport: viewportSize
 		});
 
-		const scrollX = anchored || !isBrowser ? 0 : window.scrollX;
-		const scrollY = anchored || !isBrowser ? 0 : window.scrollY;
+		const scrollX = isTargetAnchored || !isBrowser ? 0 : window.scrollX;
+		const scrollY = isTargetAnchored || !isBrowser ? 0 : window.scrollY;
 
 		top = layout.position.top + scrollY;
 		left = layout.position.left + scrollX;
 
-		cssPosition = anchored ? 'fixed' : 'absolute';
+		cssPosition = isTargetAnchored ? 'fixed' : 'absolute';
 
 		effectivePlacement = layout.placement;
 		arrowOffset = layout.arrowOffset;
 	}
 
-	$effect(() => {
-		if (!tooltip) return;
+	/** Re-runs positioning only when the tooltip's own dimensions actually change. */
+	function handleTooltipResize(tooltipElement: HTMLElement) {
+		if (
+			tooltipElement.offsetWidth === lastTooltipWidth &&
+			tooltipElement.offsetHeight === lastTooltipHeight
+		) {
+			return;
+		}
 
-		/** Re-run when the tooltip's own size changes (e.g. an image finishes loading). */
-		const observer = new ResizeObserver(recompute);
+		recompute(target, tooltipElement, isAnchored);
+	}
 
-		observer.observe(tooltip);
-
-		return () => observer.disconnect();
-	});
-
-	$effect(() => {
+	$effect.pre(() => {
 		/**
-		 * `recompute` reads — and therefore tracks — every geometry input (target,
-		 * placement, spatial props, viewport size, anchoring). Only viewport-anchored
-		 * targets additionally track scroll, so they follow a target pinned to the
-		 * viewport; document-flow targets stay glued via CSS and never recompute on
-		 * scroll.
+		 * Runs pre-DOM so `top`, `left`, `effectivePlacement`, and `arrowOffset`
+		 * commit in the same patch that removes `--hidden` and starts `--anim-in`,
+		 * preventing a 1-frame position jump during enter animations.
 		 *
-		 * Also recompute on the hidden→visible transition: a programmatic
-		 * scroll-to-step settles the target into its final on-screen position only
-		 * after the layout was first computed (while the target was still
-		 * off-screen), so the flip decision is re-evaluated before the tooltip
-		 * fades back in.
+		 * Only viewport-anchored targets additionally track scroll; document-flow
+		 * targets stay glued via CSS and never recompute on scroll.
 		 */
 		void isHidden;
 
-		if (anchored) {
+		if (isAnchored) {
 			void scroll.x;
 			void scroll.y;
 		}
 
-		recompute();
+		recompute(target, tooltip, isAnchored);
+	});
+
+	$effect(() => {
+		const tooltipElement = tooltip;
+
+		if (!tooltipElement) return;
+
+		const observer = new ResizeObserver(() => handleTooltipResize(tooltipElement));
+
+		observer.observe(tooltipElement);
+
+		return () => observer.disconnect();
 	});
 
 	return {

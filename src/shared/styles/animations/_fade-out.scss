@@ -1,5 +1,11 @@
 .rb-fade-out {
-	animation: rb-fade-out 0.1s ease-out forwards;
+	animation: rb-fade-out var(--rb-container-animation-out-duration)
+		var(--rb-container-animation-easing) both;
+	pointer-events: none;
+
+	* {
+		pointer-events: none;
+	}
 }
 
 @keyframes rb-fade-out {
@@ -8,5 +14,13 @@
 	}
 	100% {
 		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rb-fade-out {
+		animation: none;
+		opacity: 0;
+		visibility: hidden;
 	}
 }

@@ -1,4 +1,4 @@
-import type { UseAxisTargetReturns } from '../types';
+import type { ResolveAxisTargetOptions, UseAxisTargetReturns } from '../types';
 
 /**
  * Composable that resolves the alignment-driven scroll position for one axis.
@@ -9,49 +9,30 @@ import type { UseAxisTargetReturns } from '../types';
  * @returns Stateless API exposing a `resolve` method.
  */
 export default function useAxisTarget(): UseAxisTargetReturns {
-	/**
-	 * Computes the delta to add to the current scroll for the given alignment.
-	 *
-	 * Pure — does not depend on `currentScroll`.
-	 *
-	 * @param viewportSize - Viewport size on this axis (width or height).
-	 * @param elementStart - Element's start coordinate relative to the viewport.
-	 * @param elementSize - Element's size on this axis.
-	 * @param alignment - Desired alignment of the element within the viewport.
-	 * @returns Scroll delta in pixels.
-	 */
-	function resolveDelta(
-		viewportSize: number,
-		elementStart: number,
-		elementSize: number,
-		alignment: ScrollLogicalPosition
-	): number {
-		const elementEnd = elementStart + elementSize;
+	/** Computes the pure scroll delta for the given element/viewport metrics and alignment. */
+	function resolveDelta(options: ResolveAxisTargetOptions): number {
+		const { alignment, viewport, element } = options;
+
+		const elementEnd = element.start + element.size;
 
 		switch (alignment) {
 			case 'start':
-				return elementStart;
+				return element.start;
 			case 'end':
-				return elementEnd - viewportSize;
+				return elementEnd - viewport.size;
 			case 'center':
-				return elementStart + elementSize / 2 - viewportSize / 2;
+				return element.start + element.size / 2 - viewport.size / 2;
 			case 'nearest':
 			default:
-				if (elementStart >= 0 && elementEnd <= viewportSize) return 0;
-				if (elementStart < 0) return elementStart;
+				if (element.start >= 0 && elementEnd <= viewport.size) return 0;
+				if (element.start < 0) return element.start;
 
-				return elementEnd - viewportSize;
+				return elementEnd - viewport.size;
 		}
 	}
 
-	function resolve(
-		currentScroll: number,
-		viewportSize: number,
-		elementStart: number,
-		elementSize: number,
-		alignment: ScrollLogicalPosition
-	): number {
-		return currentScroll + resolveDelta(viewportSize, elementStart, elementSize, alignment);
+	function resolve(options: ResolveAxisTargetOptions): number {
+		return options.viewport.scroll + resolveDelta(options);
 	}
 
 	return { resolve };

@@ -17,7 +17,7 @@ export default function useTransitionDelay({
 
 	let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-	let hasInitialRun = false;
+	let isInitialized = false;
 
 	/**
 	 * Cancels any pending deactivation so the next `schedule` starts from a clean state.
@@ -45,22 +45,31 @@ export default function useTransitionDelay({
 	 * Restarts the active window: cancels any pending deactivation, flips
 	 * `isActive` on, and schedules a fresh deactivation.
 	 */
-	function restart() {
+	function restart(duration: number) {
 		cancel();
+
+		if (duration <= 0) {
+			isActive = false;
+			return;
+		}
+
 		isActive = true;
-		schedule(getDuration());
+
+		schedule(duration);
 	}
 
 	$effect(() => {
 		/** Subscribe to the trigger so the effect re-runs on changes. */
 		getTrigger();
 
-		if (!hasInitialRun) {
-			hasInitialRun = true;
+		if (!isInitialized) {
+			isInitialized = true;
 			return;
 		}
 
-		restart();
+		restart(getDuration());
+
+		return cancel;
 	});
 
 	return {

@@ -54,34 +54,36 @@ export default function useBordaOverrides(config: UseBordaConfigReturns): UseBor
 			tourImage,
 			tourButtons,
 			tourProgress,
-			closeButton,
-			tourSkip
+			tourSkip,
+			closeButton
 		} = step;
 
-		const hasOverrides = [
+		const isStepOverridden = [
 			tourOverlay,
 			tourTooltip,
 			tourImage,
 			tourButtons,
 			tourProgress,
-			closeButton,
-			tourSkip
+			tourSkip,
+			closeButton
 		].some((override) => override !== undefined);
 
-		set(
-			OverrideLayer.STEP,
-			hasOverrides
-				? () => ({
-						tourOverlay,
-						tourTooltip,
-						tourImage,
-						tourButtons,
-						tourProgress,
-						closeButton,
-						tourSkip
-					})
-				: null
-		);
+		if (!isStepOverridden) {
+			set(OverrideLayer.STEP, null);
+			return;
+		}
+
+		const stepOverrides = {
+			tourOverlay,
+			tourTooltip,
+			tourImage,
+			tourButtons,
+			tourProgress,
+			tourSkip,
+			closeButton
+		};
+
+		set(OverrideLayer.STEP, () => stepOverrides);
 	}
 
 	return {

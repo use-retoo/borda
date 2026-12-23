@@ -1,19 +1,28 @@
 import { ComponentPlacement } from '@/shared/enums';
 
 import { BordaTooltipArrowSide } from '../enums';
-import { resolveArrowSide } from '../utils';
+import { normalizeTargetViewportRect, resolveArrowSide } from '../utils';
 
 import type {
-	BordaTourTooltipAutoPlacement,
 	BordaTooltipOverflow,
 	BordaTooltipPlacementFit,
 	BordaTooltipPosition,
 	BordaTooltipRect,
 	BordaTooltipSize,
 	BordaTooltipViewportBounds,
+	BordaTourTooltipAutoPlacement,
 	UseTooltipLayoutProps,
 	UseTooltipLayoutReturns
 } from '../types';
+import type {
+	BordaTooltipClampAxisOptions,
+	BordaTooltipClampStickyOptions,
+	BordaTooltipComputePositionOptions,
+	BordaTooltipPlacementSearchOptions,
+	BordaTooltipShiftAxisOptions,
+	BordaTooltipSpacing,
+	BordaTooltipViewportCheckOptions
+} from '../types/layout';
 
 /**
  * Computes the tooltip's resolved geometry for a single layout pass.
@@ -34,9 +43,9 @@ export default function useTooltipLayout({
 	offset,
 	margin,
 	padding,
+	autoPlacement,
 	arrow,
 	arrowSide,
-	autoPlacement,
 	viewport
 }: UseTooltipLayoutProps): UseTooltipLayoutReturns {
 	/**
@@ -50,12 +59,9 @@ export default function useTooltipLayout({
 	 * before the tooltip falls back to overflow-shifting on top of the
 	 * target. `middle-center` is never used as a fallback since it would
 	 * cover the target.
-	 *
-	 * @param placement - The originally requested placement.
-	 * @returns Ordered placements to try after the requested one.
 	 */
-	function buildDefaultFallback(placement: ComponentPlacement): ComponentPlacement[] {
-		switch (placement) {
+	function buildDefaultFallback(requestedPlacement: ComponentPlacement): ComponentPlacement[] {
+		switch (requestedPlacement) {
 			case ComponentPlacement.TOP_START:
 				return [
 					ComponentPlacement.BOTTOM_START,
@@ -141,44 +147,24 @@ export default function useTooltipLayout({
 		}
 	}
 
-	/**
-	 * Resolves the `autoPlacement` prop value into a concrete fallback chain.
-	 *
-	 * `false` disables auto-flip and returns an empty chain. `true` uses the
-	 * mirror default from {@link buildDefaultFallback}. An object value passes
-	 * its `fallback` array through as-is.
-	 *
-	 * @param autoPlacement - The auto-placement prop value.
-	 * @param placement - The originally requested placement (used by the `true` branch).
-	 * @returns Ordered placements to try after the requested one.
-	 */
+	/** Resolves the `autoPlacement` prop value into a concrete fallback chain. */
 	function resolveFallbackChain(
-		autoPlacement: BordaTourTooltipAutoPlacement | boolean,
-		placement: ComponentPlacement
+		autoPlacementValue: BordaTourTooltipAutoPlacement | boolean,
+		requestedPlacement: ComponentPlacement
 	): ComponentPlacement[] {
-		switch (autoPlacement) {
+		switch (autoPlacementValue) {
 			case false:
 				return [];
 			case true:
-				return buildDefaultFallback(placement);
+				return buildDefaultFallback(requestedPlacement);
 			default:
-				return autoPlacement.fallback;
+				return autoPlacementValue.fallback;
 		}
 	}
 
-	/**
-	 * Builds a viewport-relative rect for the target element.
-	 *
-	 * All overflow/flip/shift math runs in viewport coordinates, so the raw
-	 * `getBoundingClientRect` is used directly. The caller
-	 * ({@link useTooltipPosition}) converts the resolved position to document
-	 * coordinates afterwards for `position: absolute` rendering.
-	 *
-	 * @param target - The DOM element the tooltip points at.
-	 * @returns The target's rect in viewport coordinates.
-	 */
-	function buildViewportRect(target: HTMLElement): BordaTooltipRect {
-		const rect = target.getBoundingClientRect();
+	/** Builds a viewport-relative rect for the target element. */
+	function buildViewportRect(targetElement: HTMLElement): BordaTooltipRect {
+		const rect = targetElement.getBoundingClientRect();
 
 		return {
 			top: rect.top,
@@ -190,150 +176,99 @@ export default function useTooltipLayout({
 		};
 	}
 
-	/**
-	 * Expands a rect outward by `padding` on every side.
-	 *
-	 * Used to give the tooltip a visual gap from the target before further
-	 * `offset` is applied.
-	 *
-	 * @param rect - The rect to expand.
-	 * @param padding - Pixels to add on each side.
-	 * @returns A new rect grown by `padding`.
-	 */
-	function expandRect(rect: BordaTooltipRect, padding: number): BordaTooltipRect {
+	/** Expands a rect outward by `rectPadding` on every side. */
+	function expandRect(rect: BordaTooltipRect, rectPadding: number): BordaTooltipRect {
 		return {
-			top: rect.top - padding,
-			right: rect.right + padding,
-			bottom: rect.bottom + padding,
-			left: rect.left - padding,
-			width: rect.width + padding * 2,
-			height: rect.height + padding * 2
+			top: rect.top - rectPadding,
+			right: rect.right + rectPadding,
+			bottom: rect.bottom + rectPadding,
+			left: rect.left - rectPadding,
+			width: rect.width + rectPadding * 2,
+			height: rect.height + rectPadding * 2
 		};
 	}
 
-	/**
-	 * Reads the tooltip's rendered pixel size from the DOM.
-	 *
-	 * @param tooltip - The tooltip root element.
-	 * @returns Width and height in pixels.
-	 */
-	function getTooltipSize(tooltip: HTMLElement): BordaTooltipSize {
-		return { width: tooltip.offsetWidth, height: tooltip.offsetHeight };
+	/** Reads the tooltip's rendered pixel size from the DOM. */
+	function getTooltipSize(tooltipElement: HTMLElement): BordaTooltipSize {
+		return { width: tooltipElement.offsetWidth, height: tooltipElement.offsetHeight };
 	}
 
-	/**
-	 * Computes the tooltip's top/left for a single placement.
-	 *
-	 * Result is unconstrained — viewport clamping is applied separately by
-	 * {@link clampStickyToTarget}.
-	 *
-	 * @param anchor - The (expanded) target rect in viewport coordinates.
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param placement - The placement to compute against.
-	 * @param offset - Extra pixel gap between anchor and tooltip along the main axis.
-	 * @returns The top/left position in viewport coordinates.
-	 */
-	function computePosition(
-		anchor: BordaTooltipRect,
-		tooltip: BordaTooltipSize,
-		placement: ComponentPlacement,
-		offset: number
-	): BordaTooltipPosition {
-		switch (placement) {
+	/** Computes the unconstrained top/left for a single candidate placement. */
+	function computePosition(options: BordaTooltipComputePositionOptions): BordaTooltipPosition {
+		const { anchor, tooltipSize: size, placement: candidatePlacement, offset: gap } = options;
+
+		switch (candidatePlacement) {
 			case ComponentPlacement.TOP_START:
 				return {
-					top: anchor.top - tooltip.height - offset,
+					top: anchor.top - size.height - gap,
 					left: anchor.left
 				};
 			case ComponentPlacement.TOP_CENTER:
 				return {
-					top: anchor.top - tooltip.height - offset,
-					left: anchor.left + (anchor.width - tooltip.width) / 2
+					top: anchor.top - size.height - gap,
+					left: anchor.left + (anchor.width - size.width) / 2
 				};
 			case ComponentPlacement.TOP_END:
 				return {
-					top: anchor.top - tooltip.height - offset,
-					left: anchor.right - tooltip.width
+					top: anchor.top - size.height - gap,
+					left: anchor.right - size.width
 				};
 			case ComponentPlacement.BOTTOM_START:
 				return {
-					top: anchor.bottom + offset,
+					top: anchor.bottom + gap,
 					left: anchor.left
 				};
 			case ComponentPlacement.BOTTOM_CENTER:
 				return {
-					top: anchor.bottom + offset,
-					left: anchor.left + (anchor.width - tooltip.width) / 2
+					top: anchor.bottom + gap,
+					left: anchor.left + (anchor.width - size.width) / 2
 				};
 			case ComponentPlacement.BOTTOM_END:
 				return {
-					top: anchor.bottom + offset,
-					left: anchor.right - tooltip.width
+					top: anchor.bottom + gap,
+					left: anchor.right - size.width
 				};
 			case ComponentPlacement.MIDDLE_START:
 				return {
-					top: anchor.top + (anchor.height - tooltip.height) / 2,
-					left: anchor.left - tooltip.width - offset
+					top: anchor.top + (anchor.height - size.height) / 2,
+					left: anchor.left - size.width - gap
 				};
 			case ComponentPlacement.MIDDLE_END:
 				return {
-					top: anchor.top + (anchor.height - tooltip.height) / 2,
-					left: anchor.right + offset
+					top: anchor.top + (anchor.height - size.height) / 2,
+					left: anchor.right + gap
 				};
 			case ComponentPlacement.MIDDLE_CENTER:
 				return {
-					top: anchor.top + (anchor.height - tooltip.height) / 2,
-					left: anchor.left + (anchor.width - tooltip.width) / 2
+					top: anchor.top + (anchor.height - size.height) / 2,
+					left: anchor.left + (anchor.width - size.width) / 2
 				};
 			default:
 				return {
-					top: anchor.bottom + offset,
+					top: anchor.bottom + gap,
 					left: anchor.left
 				};
 		}
 	}
 
-	/**
-	 * Computes the viewport-coordinate range within which the tooltip's top-left
-	 * keeps it fully inside the viewport, leaving `edgePadding` on every side.
-	 *
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param edgePadding - Minimum gap to keep from each viewport edge.
-	 * @param viewport - The viewport size in pixels.
-	 * @returns The min/max top/left bounds in viewport coordinates.
-	 */
+	/** Computes the viewport-coordinate min/max bounds leaving `edgePadding` on every side. */
 	function getViewportBounds(
-		tooltip: BordaTooltipSize,
-		edgePadding: number,
-		viewport: BordaTooltipSize
+		size: BordaTooltipSize,
+		viewportSize: BordaTooltipSize,
+		edgePadding: number
 	): BordaTooltipViewportBounds {
 		return {
 			minTop: edgePadding,
-			maxTop: viewport.height - tooltip.height - edgePadding,
+			maxTop: viewportSize.height - size.height - edgePadding,
 			minLeft: edgePadding,
-			maxLeft: viewport.width - tooltip.width - edgePadding
+			maxLeft: viewportSize.width - size.width - edgePadding
 		};
 	}
 
-	/**
-	 * Measures how far a candidate position overflows the viewport on each side.
-	 *
-	 * Mirrors Floating UI's `detectOverflow`: positive means the tooltip overflows
-	 * that side, negative is the spare gap before it would.
-	 *
-	 * @param position - The candidate top/left in viewport coordinates.
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param edgePadding - Minimum gap from each viewport edge.
-	 * @param viewport - The viewport size in pixels.
-	 * @returns Per-side overflow in pixels.
-	 */
-	function detectOverflow(
-		position: BordaTooltipPosition,
-		tooltip: BordaTooltipSize,
-		edgePadding: number,
-		viewport: BordaTooltipSize
-	): BordaTooltipOverflow {
-		const bounds = getViewportBounds(tooltip, edgePadding, viewport);
+	/** Measures how far a candidate position overflows the viewport on each side. */
+	function detectOverflow(options: BordaTooltipViewportCheckOptions): BordaTooltipOverflow {
+		const { position, tooltipSize: size, viewport: viewportSize, edgePadding } = options;
+		const bounds = getViewportBounds(size, viewportSize, edgePadding);
 
 		return {
 			top: bounds.minTop - position.top,
@@ -343,12 +278,7 @@ export default function useTooltipLayout({
 		};
 	}
 
-	/**
-	 * Sums the overflowing sides, ignoring the spare gaps on the others.
-	 *
-	 * @param overflow - Per-side overflow.
-	 * @returns Total overflow in pixels. `0` when the position fits.
-	 */
+	/** Sums the overflowing sides, ignoring spare gaps on non-overflowing sides. */
 	function sumOverflow(overflow: BordaTooltipOverflow): number {
 		return (
 			Math.max(0, overflow.top) +
@@ -358,261 +288,199 @@ export default function useTooltipLayout({
 		);
 	}
 
-	/**
-	 * Tests whether a position keeps the tooltip fully inside the viewport.
-	 *
-	 * @param position - The candidate top/left in viewport coordinates.
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param edgePadding - Minimum gap from each viewport edge for "fits".
-	 * @param viewport - The viewport size in pixels.
-	 * @returns `true` if all four sides clear the viewport with `edgePadding` to spare.
-	 */
-	function fitsInViewport(
-		position: BordaTooltipPosition,
-		tooltip: BordaTooltipSize,
-		edgePadding: number,
-		viewport: BordaTooltipSize
-	): boolean {
-		const overflow = detectOverflow(position, tooltip, edgePadding, viewport);
+	/** Tests whether a candidate position keeps the tooltip fully inside the viewport. */
+	function isFittingInViewport(options: BordaTooltipViewportCheckOptions): boolean {
+		const overflow = detectOverflow(options);
 
 		return overflow.top <= 0 && overflow.right <= 0 && overflow.bottom <= 0 && overflow.left <= 0;
 	}
 
 	/**
-	 * Clamps a single-axis value, preferring the viewport while keeping the
-	 * tooltip glued to the target.
-	 *
-	 * Clamps into the intersection of the viewport range and the sticky range
-	 * (where the tooltip still overlaps the target). When the two ranges do not
-	 * intersect — the target has scrolled partly off-screen — the sticky range
-	 * wins, so the tooltip stays attached and follows the target off-screen
-	 * rather than detaching and sticking to the viewport edge.
-	 *
-	 * @param value - The raw axis value to clamp.
-	 * @param stickyMin - Lowest value that keeps the tooltip overlapping the target.
-	 * @param stickyMax - Highest value that keeps the tooltip overlapping the target.
-	 * @param viewportMin - Lowest value that keeps the tooltip inside the viewport.
-	 * @param viewportMax - Highest value that keeps the tooltip inside the viewport.
-	 * @returns The clamped axis value.
+	 * Clamps a single-axis value into the intersection of `sticky` and `viewport` ranges,
+	 * falling back to `sticky` when the target itself has scrolled partly off-screen.
 	 */
-	function clampAxis(
-		value: number,
-		stickyMin: number,
-		stickyMax: number,
-		viewportMin: number,
-		viewportMax: number
-	): number {
-		const min = Math.max(viewportMin, stickyMin);
-		const max = Math.min(viewportMax, stickyMax);
+	function clampAxis(options: BordaTooltipClampAxisOptions): number {
+		const { value, viewport: viewportRange, sticky } = options;
+		const min = Math.max(viewportRange.min, sticky.min);
+		const max = Math.min(viewportRange.max, sticky.max);
 
 		if (min <= max) {
 			return Math.max(min, Math.min(value, max));
 		}
 
-		return Math.max(stickyMin, Math.min(value, stickyMax));
+		return Math.max(sticky.min, Math.min(value, sticky.max));
 	}
 
 	/**
-	 * Shifts a placement-axis value into the viewport without ever crossing
-	 * into the zone where the tooltip would overlap the target.
-	 *
-	 * `attachMin` and `attachMax` are not a continuous range to clamp into —
-	 * they are the two boundary values of the two disjoint sides ("fully
-	 * above"/"fully left" at `attachMin`, "fully below"/"fully right" at
-	 * `attachMax`) the tooltip can occupy. Everything strictly between them
-	 * would overlap the target, so this picks whichever side actually has
-	 * room in the viewport — preferring `preferredSide` — instead of
-	 * interpolating across the gap (Floating UI's `limitShift`, with overlap
-	 * disallowed). When the target scrolls off-screen the tooltip still
-	 * follows it off-screen on its chosen side rather than pinning to the
-	 * viewport edge.
-	 *
-	 * @param value - The candidate axis value.
-	 * @param viewportMin - Lowest value inside the viewport.
-	 * @param viewportMax - Highest value inside the viewport.
-	 * @param attachMin - The "fully above"/"fully left" boundary value, adjacent to the target.
-	 * @param attachMax - The "fully below"/"fully right" boundary value, adjacent to the target.
-	 * @param preferredSide - Which side (`min` or `max`) to keep when both have room.
-	 * @returns The shifted axis value, guaranteed to sit on the `attachMin` or `attachMax` side.
+	 * Shifts a placement-axis coordinate into `viewport` without crossing into the
+	 * `(attach.min, attach.max)` zone where the tooltip would overlap the target.
 	 */
-	function shiftIntoView(
-		value: number,
-		viewportMin: number,
-		viewportMax: number,
-		attachMin: number,
-		attachMax: number,
-		preferredSide: 'min' | 'max'
-	): number {
-		const minSideFits = attachMin >= viewportMin;
-		const maxSideFits = attachMax <= viewportMax;
+	function shiftIntoView(options: BordaTooltipShiftAxisOptions): number {
+		const { value, preferredSide, viewport: viewportRange, attach } = options;
+		const isMinSideFitting = attach.min >= viewportRange.min;
+		const isMaxSideFitting = attach.max <= viewportRange.max;
 
-		if (minSideFits && (preferredSide === 'min' || !maxSideFits)) {
-			return Math.max(viewportMin, Math.min(value, attachMin));
+		if (isMinSideFitting && (preferredSide === 'min' || !isMaxSideFitting)) {
+			return Math.max(viewportRange.min, Math.min(value, attach.min));
 		}
 
-		if (maxSideFits) {
-			return Math.min(viewportMax, Math.max(value, attachMax));
+		if (isMaxSideFitting) {
+			return Math.min(viewportRange.max, Math.max(value, attach.max));
 		}
 
 		/** Neither side leaves room inside the viewport: snap to whichever boundary overflows least. */
-		return viewportMin - attachMin <= attachMax - viewportMax ? attachMin : attachMax;
+		return viewportRange.min - attach.min <= attach.max - viewportRange.max
+			? attach.min
+			: attach.max;
 	}
 
-	/**
-	 * Shifts a position to keep the tooltip on-screen without ever letting it
-	 * overlap the target (Floating UI's `shift`, with overlap disallowed).
-	 *
-	 * The alignment axis (along which the tooltip slides relative to the target —
-	 * horizontal for TOP/BOTTOM, vertical for MIDDLE) is clamped within the range
-	 * where the tooltip still overlaps the target, since that axis doesn't affect
-	 * whether the tooltip's box intersects the target's. The placement axis is
-	 * shifted into the viewport but kept on whichever non-overlapping side
-	 * (above/below or left/right of the target) has room, so the tooltip follows
-	 * the target off-screen instead of sticking to the viewport edge or sliding
-	 * over it.
-	 *
-	 * @param position - The candidate top/left in viewport coordinates.
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param anchor - The (expanded) target rect in viewport coordinates.
-	 * @param placement - The placement actually being applied.
-	 * @param edgePadding - Minimum gap to keep from each viewport edge.
-	 * @param viewport - The viewport size in pixels.
-	 * @returns A position shifted to stay within the viewport while never overlapping the target.
-	 */
-	function clampStickyToTarget(
-		position: BordaTooltipPosition,
-		tooltip: BordaTooltipSize,
-		anchor: BordaTooltipRect,
-		placement: ComponentPlacement,
-		edgePadding: number,
-		viewport: BordaTooltipSize
-	): BordaTooltipPosition {
+	/** Shifts a chosen placement fit to stay within the viewport without overlapping the target. */
+	function clampStickyToTarget(options: BordaTooltipClampStickyOptions): BordaTooltipPosition {
+		const { chosen, anchor, tooltipSize: size, viewport: viewportSize, edgePadding } = options;
+		const { position, placement: chosenPlacement } = chosen;
 		const minOverlap = 1;
 
 		const isAlignmentVertical =
-			placement === ComponentPlacement.MIDDLE_START ||
-			placement === ComponentPlacement.MIDDLE_END ||
-			placement === ComponentPlacement.MIDDLE_CENTER;
+			chosenPlacement === ComponentPlacement.MIDDLE_START ||
+			chosenPlacement === ComponentPlacement.MIDDLE_END ||
+			chosenPlacement === ComponentPlacement.MIDDLE_CENTER;
 
-		const bounds = getViewportBounds(tooltip, edgePadding, viewport);
+		const bounds = getViewportBounds(size, viewportSize, edgePadding);
+		const verticalViewport = { min: bounds.minTop, max: bounds.maxTop };
+		const horizontalViewport = { min: bounds.minLeft, max: bounds.maxLeft };
 
 		if (isAlignmentVertical) {
-			const preferredSide = placement === ComponentPlacement.MIDDLE_START ? 'min' : 'max';
+			const preferredSide = chosenPlacement === ComponentPlacement.MIDDLE_START ? 'min' : 'max';
+			const topOptions: BordaTooltipClampAxisOptions = {
+				value: position.top,
+				viewport: verticalViewport,
+				sticky: {
+					min: anchor.top - size.height + minOverlap,
+					max: anchor.bottom - minOverlap
+				}
+			};
+			const leftOptions: BordaTooltipShiftAxisOptions = {
+				value: position.left,
+				preferredSide: preferredSide,
+				viewport: horizontalViewport,
+				attach: {
+					min: anchor.left - size.width - offset,
+					max: anchor.right + offset
+				}
+			};
 
 			return {
-				top: clampAxis(
-					position.top,
-					anchor.top - tooltip.height + minOverlap,
-					anchor.bottom - minOverlap,
-					bounds.minTop,
-					bounds.maxTop
-				),
-				left: shiftIntoView(
-					position.left,
-					bounds.minLeft,
-					bounds.maxLeft,
-					anchor.left - tooltip.width - offset,
-					anchor.right + offset,
-					preferredSide
-				)
+				top: clampAxis(topOptions),
+				left: shiftIntoView(leftOptions)
 			};
 		}
 
 		const isTopSide =
-			placement === ComponentPlacement.TOP_START ||
-			placement === ComponentPlacement.TOP_CENTER ||
-			placement === ComponentPlacement.TOP_END;
+			chosenPlacement === ComponentPlacement.TOP_START ||
+			chosenPlacement === ComponentPlacement.TOP_CENTER ||
+			chosenPlacement === ComponentPlacement.TOP_END;
 
 		const preferredSide = isTopSide ? 'min' : 'max';
+		const topOptions: BordaTooltipShiftAxisOptions = {
+			value: position.top,
+			preferredSide: preferredSide,
+			viewport: verticalViewport,
+			attach: {
+				min: anchor.top - size.height - offset,
+				max: anchor.bottom + offset
+			}
+		};
+		const leftOptions: BordaTooltipClampAxisOptions = {
+			value: position.left,
+			viewport: horizontalViewport,
+			sticky: {
+				min: anchor.left - size.width + minOverlap,
+				max: anchor.right - minOverlap
+			}
+		};
 
 		return {
-			top: shiftIntoView(
-				position.top,
-				bounds.minTop,
-				bounds.maxTop,
-				anchor.top - tooltip.height - offset,
-				anchor.bottom + offset,
-				preferredSide
-			),
-			left: clampAxis(
-				position.left,
-				anchor.left - tooltip.width + minOverlap,
-				anchor.right - minOverlap,
-				bounds.minLeft,
-				bounds.maxLeft
-			)
+			top: shiftIntoView(topOptions),
+			left: clampAxis(leftOptions)
 		};
 	}
 
-	/**
-	 * Walks `candidates` in order and returns the first one whose computed
-	 * position fits the viewport.
-	 *
-	 * @param candidates - Placements to try (requested first, then fallback chain).
-	 * @param anchor - The (expanded) target rect in viewport coordinates.
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param offset - Extra pixel gap between anchor and tooltip along the main axis.
-	 * @param edgePadding - Minimum gap from each viewport edge for "fits".
-	 * @param viewport - The viewport size in pixels.
-	 * @returns The matching placement and its position, or `null` if none fit.
-	 */
+	/** Walks `candidates` in order and returns the first placement that fits the viewport. */
 	function findFittingPlacement(
-		candidates: ComponentPlacement[],
-		anchor: BordaTooltipRect,
-		tooltip: BordaTooltipSize,
-		offset: number,
-		edgePadding: number,
-		viewport: BordaTooltipSize
+		options: BordaTooltipPlacementSearchOptions
 	): BordaTooltipPlacementFit | null {
-		for (const placement of candidates) {
-			const position = computePosition(anchor, tooltip, placement, offset);
+		const { candidates, anchor, tooltipSize: size, viewport: viewportSize, spacing } = options;
 
-			if (fitsInViewport(position, tooltip, edgePadding, viewport)) {
-				return { placement, position };
+		for (const candidate of candidates) {
+			const position = computePosition({
+				anchor: anchor,
+				tooltipSize: size,
+				placement: candidate,
+				offset: spacing.offset
+			});
+
+			const isFitting = isFittingInViewport({
+				position: position,
+				tooltipSize: size,
+				viewport: viewportSize,
+				edgePadding: spacing.edgePadding
+			});
+
+			if (isFitting) {
+				return { placement: candidate, position: position };
 			}
 		}
 
 		return null;
 	}
 
-	/**
-	 * Picks the candidate with the smallest overflow.
-	 *
-	 * Used as the last-resort fallback when no candidate from
-	 * {@link findFittingPlacement} fits — instead of clamping the originally
-	 * requested placement, we surface the placement that's most visible.
-	 *
-	 * @param candidates - Placements to score (requested first, then fallback chain).
-	 * @param anchor - The (expanded) target rect in viewport coordinates.
-	 * @param tooltip - The tooltip size in pixels.
-	 * @param offset - Extra pixel gap between anchor and tooltip along the main axis.
-	 * @param edgePadding - Minimum gap from each viewport edge.
-	 * @param viewport - The viewport size in pixels.
-	 * @returns The placement with the least overflow and its raw position.
-	 */
+	/** Picks the candidate placement with the smallest total viewport overflow. */
 	function findBestPlacement(
-		candidates: ComponentPlacement[],
-		anchor: BordaTooltipRect,
-		tooltip: BordaTooltipSize,
-		offset: number,
-		edgePadding: number,
-		viewport: BordaTooltipSize
+		options: BordaTooltipPlacementSearchOptions
 	): BordaTooltipPlacementFit {
+		const { candidates, anchor, tooltipSize: size, viewport: viewportSize, spacing } = options;
+
+		const initialPlacement = candidates[0];
+		const initialPosition = computePosition({
+			anchor: anchor,
+			tooltipSize: size,
+			placement: initialPlacement,
+			offset: spacing.offset
+		});
+
 		let best: BordaTooltipPlacementFit = {
-			placement: candidates[0],
-			position: computePosition(anchor, tooltip, candidates[0], offset)
+			placement: initialPlacement,
+			position: initialPosition
 		};
 
-		let bestOverflow = sumOverflow(detectOverflow(best.position, tooltip, edgePadding, viewport));
+		const initialOverflowOptions: BordaTooltipViewportCheckOptions = {
+			position: initialPosition,
+			tooltipSize: size,
+			viewport: viewportSize,
+			edgePadding: spacing.edgePadding
+		};
 
-		for (let i = 1; i < candidates.length; i++) {
-			const placement = candidates[i];
-			const position = computePosition(anchor, tooltip, placement, offset);
-			const overflow = sumOverflow(detectOverflow(position, tooltip, edgePadding, viewport));
+		let bestOverflow = sumOverflow(detectOverflow(initialOverflowOptions));
+
+		for (let i = 1; i < candidates.length; i += 1) {
+			const candidate = candidates[i];
+			const position = computePosition({
+				anchor: anchor,
+				tooltipSize: size,
+				placement: candidate,
+				offset: spacing.offset
+			});
+			const overflowOptions: BordaTooltipViewportCheckOptions = {
+				position: position,
+				tooltipSize: size,
+				viewport: viewportSize,
+				edgePadding: spacing.edgePadding
+			};
+			const overflow = sumOverflow(detectOverflow(overflowOptions));
 
 			if (overflow < bestOverflow) {
 				bestOverflow = overflow;
-				best = { placement, position };
+				best = { placement: candidate, position: position };
 			}
 		}
 
@@ -620,30 +488,25 @@ export default function useTooltipLayout({
 	}
 
 	/**
-	 * Computes where the arrow should be anchored along the tooltip edge
-	 * (perpendicular to its placement side) so it points at the target's center.
-	 *
-	 * Result is relative to the tooltip's top-left corner. For `top`/`bottom`
-	 * sides the result is a horizontal offset (left), for `left`/`right` it's
-	 * a vertical offset (top).
-	 *
-	 * Uses the resolved viewport-coordinate position (not the tooltip's current
-	 * DOM rect) so the offset is correct even before the DOM has been updated.
-	 *
-	 * @param target - The target element the tooltip points at.
-	 * @param position - The resolved viewport-coordinate position the tooltip will be placed at.
-	 * @param side - The tooltip edge the arrow sits on (or `null` if hidden).
-	 * @returns Offset in pixels from the tooltip's top-left corner. `0` when
-	 *   `side` is `null`.
+	 * Resolves the effective arrow side, preferring a pinned `arrowSide`, then
+	 * `arrow.placement`, and falling back to the post-flip `chosenPlacement`.
 	 */
+	function resolveEffectiveArrowSide(
+		chosenPlacement: ComponentPlacement
+	): BordaTooltipArrowSide | null {
+		if (arrowSide !== undefined) return arrowSide;
+		if (arrow === false) return null;
+
+		return resolveArrowSide(arrow ? arrow.placement : chosenPlacement);
+	}
+
+	/** Computes where the arrow should be anchored along the tooltip edge to point at target center. */
 	function computeArrowOffset(
-		target: HTMLElement,
+		targetRect: BordaTooltipRect,
 		position: BordaTooltipPosition,
 		side: BordaTooltipArrowSide | null
 	): number {
 		if (side === null) return 0;
-
-		const targetRect = target.getBoundingClientRect();
 
 		if (side === BordaTooltipArrowSide.TOP || side === BordaTooltipArrowSide.BOTTOM) {
 			return targetRect.left + targetRect.width / 2 - position.left;
@@ -656,36 +519,44 @@ export default function useTooltipLayout({
 
 	const candidates = [placement, ...resolveFallbackChain(autoPlacement, placement)];
 
-	const anchor = expandRect(buildViewportRect(target), padding);
+	const targetRect = buildViewportRect(target);
+
+	const normalizedTarget = normalizeTargetViewportRect(targetRect, viewport.height);
+
+	const anchor = expandRect(normalizedTarget.rect, padding);
 
 	const tooltipSize = getTooltipSize(tooltip);
 
+	const spacing: BordaTooltipSpacing = { offset, edgePadding };
+
+	const placementSearch: BordaTooltipPlacementSearchOptions = {
+		candidates,
+		anchor,
+		tooltipSize,
+		viewport,
+		spacing
+	};
+
 	/** Flip: the first candidate that fits, otherwise the least-overflowing one. */
-	const chosen =
-		findFittingPlacement(candidates, anchor, tooltipSize, offset, edgePadding, viewport) ??
-		findBestPlacement(candidates, anchor, tooltipSize, offset, edgePadding, viewport);
+	const chosen = findFittingPlacement(placementSearch) ?? findBestPlacement(placementSearch);
 
 	/** Shift: always nudge into view while staying attached to the target (no-op when it already fits). */
-	const shifted = clampStickyToTarget(
-		chosen.position,
-		tooltipSize,
+	const shifted = clampStickyToTarget({
+		chosen,
 		anchor,
-		chosen.placement,
-		edgePadding,
-		viewport
-	);
+		tooltipSize,
+		viewport,
+		edgePadding
+	});
 
-	/** Resolve arrow side from the post-flip placement in the same pass unless caller pinned `arrowSide`. */
-	const effectiveArrowSide =
-		arrowSide !== undefined
-			? arrowSide
-			: arrow === false
-				? null
-				: resolveArrowSide(arrow ? arrow.placement : chosen.placement);
+	const effectiveArrowSide = resolveEffectiveArrowSide(chosen.placement);
 
 	return {
-		position: shifted,
+		position: {
+			top: shifted.top + normalizedTarget.offsetY,
+			left: shifted.left
+		},
 		placement: chosen.placement,
-		arrowOffset: computeArrowOffset(target, shifted, effectiveArrowSide)
+		arrowOffset: computeArrowOffset(normalizedTarget.rect, shifted, effectiveArrowSide)
 	};
 }

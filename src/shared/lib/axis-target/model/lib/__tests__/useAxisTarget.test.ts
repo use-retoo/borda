@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { useAxisTarget } from '../';
 
@@ -15,7 +15,11 @@ describe('useAxisTarget', () => {
 		it('should scroll to align element start with viewport start', () => {
 			const { resolve } = useAxisTarget();
 
-			const result = resolve(0, 800, 200, 100, 'start');
+			const result = resolve({
+				alignment: 'start',
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 200, size: 100 }
+			});
 
 			expect(result).toBe(200);
 		});
@@ -23,7 +27,11 @@ describe('useAxisTarget', () => {
 		it('should account for current scroll with start alignment', () => {
 			const { resolve } = useAxisTarget();
 
-			const result = resolve(100, 800, 200, 100, 'start');
+			const result = resolve({
+				alignment: 'start',
+				viewport: { scroll: 100, size: 800 },
+				element: { start: 200, size: 100 }
+			});
 
 			expect(result).toBe(300);
 		});
@@ -33,7 +41,11 @@ describe('useAxisTarget', () => {
 		it('should scroll to align element end with viewport end', () => {
 			const { resolve } = useAxisTarget();
 
-			const result = resolve(0, 800, 600, 100, 'end');
+			const result = resolve({
+				alignment: 'end',
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 600, size: 100 }
+			});
 
 			expect(result).toBe(-100);
 		});
@@ -43,8 +55,11 @@ describe('useAxisTarget', () => {
 		it('should scroll to center element in viewport', () => {
 			const { resolve } = useAxisTarget();
 
-			// elementStart=700, elementSize=200 → center at 800; viewport center at 400 → delta=400
-			const result = resolve(0, 800, 700, 200, 'center');
+			const result = resolve({
+				alignment: 'center',
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 700, size: 200 }
+			});
 
 			expect(result).toBe(400);
 		});
@@ -52,8 +67,11 @@ describe('useAxisTarget', () => {
 		it('should return current scroll when element is already centered', () => {
 			const { resolve } = useAxisTarget();
 
-			// elementStart=300, elementSize=200 → center at 400 = viewport center (800/2)
-			const result = resolve(0, 800, 300, 200, 'center');
+			const result = resolve({
+				alignment: 'center',
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 300, size: 200 }
+			});
 
 			expect(result).toBe(0);
 		});
@@ -63,7 +81,11 @@ describe('useAxisTarget', () => {
 		it('should return current scroll when element is fully visible', () => {
 			const { resolve } = useAxisTarget();
 
-			const result = resolve(0, 800, 100, 200, 'nearest');
+			const result = resolve({
+				alignment: 'nearest',
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 100, size: 200 }
+			});
 
 			expect(result).toBe(0);
 		});
@@ -71,7 +93,11 @@ describe('useAxisTarget', () => {
 		it('should scroll to show element when it is before viewport', () => {
 			const { resolve } = useAxisTarget();
 
-			const result = resolve(200, 800, -50, 100, 'nearest');
+			const result = resolve({
+				alignment: 'nearest',
+				viewport: { scroll: 200, size: 800 },
+				element: { start: -50, size: 100 }
+			});
 
 			expect(result).toBe(150);
 		});
@@ -79,7 +105,11 @@ describe('useAxisTarget', () => {
 		it('should scroll to show element when it is after viewport', () => {
 			const { resolve } = useAxisTarget();
 
-			const result = resolve(0, 800, 750, 100, 'nearest');
+			const result = resolve({
+				alignment: 'nearest',
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 750, size: 100 }
+			});
 
 			expect(result).toBe(50);
 		});
@@ -90,7 +120,13 @@ describe('useAxisTarget', () => {
 			const a = useAxisTarget();
 			const b = useAxisTarget();
 
-			expect(a.resolve(0, 800, 200, 100, 'start')).toBe(b.resolve(0, 800, 200, 100, 'start'));
+			const options = {
+				alignment: 'start' as const,
+				viewport: { scroll: 0, size: 800 },
+				element: { start: 200, size: 100 }
+			};
+
+			expect(a.resolve(options)).toBe(b.resolve(options));
 		});
 	});
 });

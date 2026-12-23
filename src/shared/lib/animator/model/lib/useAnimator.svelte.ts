@@ -10,10 +10,10 @@ import type { UseAnimatorProps, UseAnimatorReturns } from '../types';
  * @returns Reactive animation state and a derived CSS class list.
  */
 export default function useAnimator({
-	getIsHidden,
 	getIsAnimated,
 	getIsEnterAnimated,
 	getIsExitAnimated,
+	getIsHidden,
 	classNames
 }: UseAnimatorProps): UseAnimatorReturns {
 	let hasBeenVisible = $state(false);

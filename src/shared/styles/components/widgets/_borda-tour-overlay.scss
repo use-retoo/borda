@@ -4,23 +4,20 @@
 	left: 0;
 	pointer-events: none;
 	z-index: var(--rb-tour-overlay-z-index);
-	animation: rb-fade-in 0.15s ease-out;
+
+	&--animated {
+		animation: rb-fade-in var(--rb-tour-overlay-animation-duration)
+			var(--rb-tour-overlay-animation-easing) backwards;
+	}
 
 	&__backdrop {
 		fill: var(--rb-tour-overlay-background);
 		pointer-events: all;
-
-		&--transitioning {
-			transition: d var(--rb-tour-overlay-transition-duration)
-				var(--rb-tour-overlay-transition-easing);
-		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		animation: none;
-
-		&__backdrop--transitioning {
-			transition: none;
+		&--animated {
+			animation: none;
 		}
 	}
 }

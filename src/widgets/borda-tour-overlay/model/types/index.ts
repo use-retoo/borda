@@ -80,12 +80,12 @@ export interface UseOverlayReturns {
 	 * coordinates) for `fixed`/`sticky` targets.
 	 */
 	cssPosition: BordaOverlayCssPosition;
-	/** True for a short window after a target change — lets CSS animate the spotlight transition. */
+	/** True while the spotlight cutout is actively morphing toward a new target. */
 	isTransitioning: boolean;
 	/** Width of the backdrop (used as SVG `width` attribute). */
 	width: number;
 	/** Height of the backdrop (used as SVG `height` attribute). */
 	height: number;
-	/** Clears the active transition state once the CSS `transitionend`/`transitioncancel` settles. */
+	/** Ends an active spotlight transition and commits the target's settled geometry. */
 	finishTransition: () => void;
 }

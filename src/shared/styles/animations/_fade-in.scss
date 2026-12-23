@@ -1,5 +1,6 @@
 .rb-fade-in {
-	animation: rb-fade-in 0.1s ease-out forwards;
+	animation: rb-fade-in var(--rb-container-animation-in-duration)
+		var(--rb-container-animation-easing) backwards;
 }
 
 @keyframes rb-fade-in {
@@ -8,5 +9,11 @@
 	}
 	100% {
 		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rb-fade-in {
+		animation: none;
 	}
 }
