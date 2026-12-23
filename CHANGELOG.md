@@ -1,5 +1,18 @@
 # Changelog
 
+# [0.5.0](https://github.com/use-retoo/borda/compare/v0.4.0...v0.5.0) (2026-12-23)
+
+### Bug Fixes
+
+* **overlay:** animate spotlight via viewport rAF and modularize utils ([ec741a1](https://github.com/use-retoo/borda/commit/ec741a18d6f68bd3d90380ed6539cc65f31bd674))
+* **scroll:** sync CSS easing curves, seed frame, and group options ([1a10453](https://github.com/use-retoo/borda/commit/1a10453d5a743c0e1477cd32222b5f567518c07f))
+* **tooltip:** stabilize off-screen flip, exit state, and layout utils ([5d6cec8](https://github.com/use-retoo/borda/commit/5d6cec8613a11ac53cda299c59dd000d321ed322))
+* **tour:** extract transition hook and sync scroll, overlay, and glide ([885218f](https://github.com/use-retoo/borda/commit/885218fe0aed2b5fecbaab71d501f0500fa815c1))
+
+### Features
+
+* **styles:** expose animation and tooltip layout custom properties ([3d2362d](https://github.com/use-retoo/borda/commit/3d2362dfc941d8db5193978b398ca03ab1d74835))
+
 # [0.4.0](https://github.com/use-retoo/borda/compare/v0.2.1...v0.4.0) (2026-12-09)
 
 ### Bug Fixes
