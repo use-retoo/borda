@@ -317,5 +317,102 @@ describe('Borda', () => {
 
 			await waitFor(() => expect(tooltip).toHaveClass('rb-tour-tooltip--anim-in'));
 		});
+
+		it('animates the tooltip in on initial mount in glide mode without waiting for scroll', async () => {
+			const { container } = render(Borda, {
+				props: {
+					...defaultProps,
+					scroll: {
+						...mockScroll,
+						scrollTo: vi.fn(() => new Promise<void>(() => {}))
+					},
+					animation: {
+						...mockAnimation,
+						isEnabled: true,
+						tooltip: {
+							...mockAnimation.tooltip,
+							transition: BordaTooltipTransition.GLIDE
+						}
+					}
+				}
+			});
+
+			const tooltip = container.querySelector('.rb-tour-tooltip');
+
+			expect(tooltip).toHaveClass('rb-tour-tooltip--hidden');
+
+			await waitFor(() => expect(tooltip).toHaveClass('rb-tour-tooltip--anim-in'));
+		});
+
+		it('plays the tooltip exit animation when container visibility hides on close', async () => {
+			const { container, rerender } = render(Borda, {
+				props: {
+					...defaultProps,
+					animation: {
+						...mockAnimation,
+						isEnabled: true
+					}
+				}
+			});
+
+			const tooltip = container.querySelector('.rb-tour-tooltip');
+
+			await waitFor(() => expect(tooltip).toHaveClass('rb-tour-tooltip--anim-in'));
+
+			await rerender({
+				...defaultProps,
+				config: {
+					...defaultProps.config,
+					visibility: { isAnimated: true, isHidden: true }
+				},
+				animation: {
+					...mockAnimation,
+					isEnabled: true
+				}
+			});
+
+			expect(tooltip).toHaveClass('rb-tour-tooltip--anim-out');
+		});
+
+		it('switches the tooltip to rb-tour-tooltip--hidden once the exit animation ends', async () => {
+			const { container, rerender } = render(Borda, {
+				props: {
+					...defaultProps,
+					animation: {
+						...mockAnimation,
+						isEnabled: true
+					}
+				}
+			});
+
+			const tooltip = container.querySelector('.rb-tour-tooltip');
+
+			await waitFor(() => expect(tooltip).toHaveClass('rb-tour-tooltip--anim-in'));
+
+			await rerender({
+				...defaultProps,
+				config: {
+					...defaultProps.config,
+					visibility: { isAnimated: true, isHidden: true }
+				},
+				animation: {
+					...mockAnimation,
+					isEnabled: true
+				}
+			});
+
+			expect(tooltip).toHaveClass('rb-tour-tooltip--anim-out');
+
+			const exitEnd = Object.assign(new Event('animationend', { bubbles: true }), {
+				animationName: 'rb-tt-fade-out'
+			});
+
+			tooltip?.dispatchEvent(exitEnd);
+
+			await waitFor(() => {
+				expect(tooltip).toHaveClass('rb-tour-tooltip--hidden');
+				expect(tooltip).not.toHaveClass('rb-tour-tooltip--anim-out');
+			});
+		});
 	});
 });

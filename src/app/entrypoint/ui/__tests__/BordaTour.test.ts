@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getBordaContext } from '@/entities/borda';
 import type { BordaContext } from '@/entities/borda';
-import { ComponentPlacement, ComponentShape, ComponentSize } from '@/shared/enums';
+import { AnimationEffect, ComponentPlacement, ComponentShape, ComponentSize } from '@/shared/enums';
 
 import BordaTour from '../BordaTour.svelte';
 
@@ -140,6 +140,36 @@ describe('BordaTour', () => {
 			render(BordaTour, { props: { ...defaultProps, tourSkipProps: false } });
 
 			expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+		});
+
+		it('lets tourTooltipProps override default tourTooltipAnimation', () => {
+			const { container } = render(BordaTour, {
+				props: {
+					...defaultProps,
+					tourTooltipAnimation: {
+						enter: AnimationEffect.FADE,
+						exit: AnimationEffect.FADE,
+						enterDuration: 260,
+						exitDuration: 180,
+						easing: 'ease-out'
+					},
+					tourTooltipProps: {
+						animation: {
+							enter: AnimationEffect.SCALE,
+							exit: AnimationEffect.SLIDE,
+							enterDuration: 420,
+							exitDuration: 200,
+							easing: 'linear'
+						}
+					}
+				}
+			});
+
+			const tooltip = container.querySelector<HTMLDivElement>('.rb-tour-tooltip');
+
+			expect(tooltip).toHaveClass('rb-tour-tooltip--anim-scale');
+			expect(tooltip?.style.getPropertyValue('--rb-tour-tooltip-animation-duration')).toBe('420ms');
+			expect(tooltip?.style.getPropertyValue('--rb-tour-tooltip-animation-easing')).toBe('linear');
 		});
 	});
 

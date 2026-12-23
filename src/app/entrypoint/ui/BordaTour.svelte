@@ -25,14 +25,14 @@
 		isHidden = false,
 		hasGlide = false,
 		tourTooltipAnimation = false,
-		tourButtonsProps,
-		tourImageProps,
-		tourProgressProps,
 		tourTooltipProps,
-		closeButtonProps,
+		tourImageProps,
+		tourButtonsProps,
+		tourProgressProps,
 		tourSkipProps,
-		onNext,
+		closeButtonProps,
 		onPrev,
+		onNext,
 		onFinish,
 		onSkip,
 		onSkipChange,
@@ -75,20 +75,20 @@
 			tourTooltip: tourTooltipComponent,
 			tourImage: tourImageComponent,
 			tourButtons: tourButtonsComponent,
-			closeButton: closeButtonComponent,
-			tourSkip: tourSkipComponent
+			tourSkip: tourSkipComponent,
+			closeButton: closeButtonComponent
 		};
 	}
 </script>
 
 <BordaTourTooltip
 	bind:this={tourTooltipComponent}
+	animation={tourTooltipAnimation}
 	{size}
+	{hasGlide}
 	{...tourTooltipProps}
 	{...stepProps}
 	{isHidden}
-	{hasGlide}
-	animation={tourTooltipAnimation}
 	{onExitComplete}
 	onSwipeNext={onNext}
 	onSwipePrev={onPrev}
@@ -141,8 +141,8 @@
 				{...tourButtonsProps}
 				{currentStep}
 				{totalSteps}
-				{onNext}
 				{onPrev}
+				{onNext}
 				{onFinish}
 				{onSkip}
 			>

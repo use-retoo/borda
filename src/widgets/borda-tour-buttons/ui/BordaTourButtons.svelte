@@ -33,8 +33,8 @@
 		customClasses,
 		customStyles,
 		customHtml,
-		onNext,
 		onPrev,
+		onNext,
 		onFinish,
 		onSkip,
 		center
@@ -67,7 +67,7 @@
 	function resolveButton(
 		value: BordaTourButtonConfig | false,
 		fallback: BordaTourButtonConfig,
-		name: 'prev' | 'next' | 'skip' | 'finish'
+		name: 'prev' | 'next' | 'finish' | 'skip'
 	): BordaTourResolvedButton | null {
 		if (value === false) return null;
 
@@ -84,9 +84,9 @@
 
 	const nextConfig = $derived(resolveButton(next, bordaTourNextButtonDefault, 'next'));
 
-	const skipConfig = $derived(resolveButton(skip, bordaTourSkipButtonDefault, 'skip'));
-
 	const finishConfig = $derived(resolveButton(finish, bordaTourFinishButtonDefault, 'finish'));
+
+	const skipConfig = $derived(resolveButton(skip, bordaTourSkipButtonDefault, 'skip'));
 
 	export function getElements(): BordaTourButtonsElements {
 		return {
