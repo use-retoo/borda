@@ -2,7 +2,9 @@ export {
 	useScrollEasing,
 	BordaScrollEasingName,
 	BUILTIN_EASINGS,
-	DEFAULT_SCROLL_EASING_NAME
+	SCROLL_CSS_EASINGS,
+	DEFAULT_SCROLL_EASING_NAME,
+	resolveScrollCssEasing
 } from './model';
 export type {
 	BordaScrollEasing,

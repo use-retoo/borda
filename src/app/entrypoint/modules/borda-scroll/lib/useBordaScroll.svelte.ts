@@ -2,7 +2,7 @@ import { useAxisTarget } from '@/shared/lib/axis-target';
 import { useScrollEasing } from '@/shared/lib/scroll-easing';
 import { isBrowser, resolveIsAnimationEnabled } from '@/shared/utils';
 
-import { DEFAULT_SCROLL_CONFIG } from '../constants';
+import { DEFAULT_SCROLL_CONFIG, SCROLL_INITIAL_FRAME_MS } from '../constants';
 
 import type { UseBordaConfigReturns } from '../../../model';
 import type {
@@ -123,29 +123,42 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 	 * @returns The destination document scroll offsets.
 	 */
 	function resolveScrollTargets(rect: BordaScrollRect): { targetX: number; targetY: number } {
-		const targetX = Math.max(
-			0,
-			axisTarget.resolve(
-				window.scrollX,
-				window.innerWidth,
-				rect.left,
-				rect.width,
-				scrollConfig.inline
-			) + (scrollConfig.offset.x ?? 0)
-		);
+		const horizontalOptions = {
+			alignment: scrollConfig.inline,
+			viewport: {
+				scroll: window.scrollX,
+				size: window.innerWidth
+			},
+			element: {
+				start: rect.left,
+				size: rect.width
+			}
+		};
 
-		const targetY = Math.max(
-			0,
-			axisTarget.resolve(
-				window.scrollY,
-				window.innerHeight,
-				rect.top,
-				rect.height,
-				scrollConfig.block
-			) + (scrollConfig.offset.y ?? 0)
-		);
+		const verticalOptions = {
+			alignment: scrollConfig.block,
+			viewport: {
+				scroll: window.scrollY,
+				size: window.innerHeight
+			},
+			element: {
+				start: rect.top,
+				size: rect.height
+			}
+		};
 
-		return { targetX, targetY };
+		const resolvedX = axisTarget.resolve(horizontalOptions) + (scrollConfig.offset.x ?? 0);
+		const resolvedY = axisTarget.resolve(verticalOptions) + (scrollConfig.offset.y ?? 0);
+
+		return {
+			targetX: Math.max(0, resolvedX),
+			targetY: Math.max(0, resolvedY)
+		};
+	}
+
+	/** Scrolls the window immediately, bypassing host-page `scroll-behavior: smooth`. */
+	function scrollWindow(left: number, top: number) {
+		window.scrollTo({ left, top, behavior: 'instant' });
 	}
 
 	function cancelActiveAnimation() {
@@ -196,8 +209,9 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 			}
 
 			if (effectiveDuration <= 0) {
-				window.scrollTo(targetX, targetY);
+				scrollWindow(targetX, targetY);
 				resolve();
+
 				return;
 			}
 
@@ -207,7 +221,7 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 
 			let frameId: number | null = null;
 
-			let cancelled = false;
+			let isCancelled = false;
 
 			const detachUserInterrupt = () => {
 				window.removeEventListener('wheel', onUserInterrupt);
@@ -215,8 +229,8 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 			};
 
 			const cancel = () => {
-				if (cancelled) return;
-				cancelled = true;
+				if (isCancelled) return;
+				isCancelled = true;
 
 				detachUserInterrupt();
 
@@ -240,14 +254,16 @@ export default function useBordaScroll(config: UseBordaConfigReturns): UseBordaS
 			activeAnimation = { cancel };
 
 			const tick = (now: number) => {
-				if (cancelled) return;
+				if (isCancelled) return;
 
-				if (startTime === null) startTime = now;
+				if (startTime === null) {
+					startTime = now - Math.min(SCROLL_INITIAL_FRAME_MS, effectiveDuration);
+				}
 
 				const progress = Math.max(0, Math.min((now - startTime) / effectiveDuration, 1));
 				const easedProgress = easing(progress);
 
-				window.scrollTo(startX + deltaX * easedProgress, startY + deltaY * easedProgress);
+				scrollWindow(startX + deltaX * easedProgress, startY + deltaY * easedProgress);
 
 				if (progress < 1) {
 					frameId = window.requestAnimationFrame(tick);

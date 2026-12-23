@@ -40,6 +40,17 @@ function mockScrollAnimation() {
 	return { frames, requestSpy, cancelSpy, scrollSpy };
 }
 
+/** Extracts the `top` offset from a `window.scrollTo` mock call argument list. */
+function readScrollTop(args: unknown[] | undefined): number {
+	const first = args?.[0];
+
+	if (typeof first === 'object' && first !== null && 'top' in first) {
+		return typeof first.top === 'number' ? first.top : 0;
+	}
+
+	return typeof args?.[1] === 'number' ? args[1] : 0;
+}
+
 /** Stubs `window.matchMedia` to report the given reduced-motion preference. */
 function mockReducedMotion(matches: boolean) {
 	Object.defineProperty(window, 'matchMedia', {
@@ -200,7 +211,7 @@ describe('useBordaScroll', () => {
 
 			expect(scrollSpy).toHaveBeenCalledOnce();
 
-			const scrollY = scrollSpy.mock.calls[0][1] as number;
+			const scrollY = readScrollTop(scrollSpy.mock.calls[0]);
 
 			/** After scrolling, the tooltip must end up fully inside the viewport. */
 			const tooltipTopAfter = tooltipTop - scrollY;
@@ -209,6 +220,43 @@ describe('useBordaScroll', () => {
 			expect(tooltipTopAfter + tooltipHeight).toBeLessThanOrEqual(window.innerHeight);
 
 			scrollSpy.mockRestore();
+		});
+
+		it('should pass behavior: instant to window.scrollTo so host smooth-scroll CSS does not jitter', async () => {
+			const { frames, scrollSpy } = mockScrollAnimation();
+
+			const config = useBordaConfig({
+				steps: [],
+				scroll: {
+					duration: 300
+				}
+			});
+
+			const { api } = useBordaScroll(config);
+
+			const target = mockRect(document.createElement('div'), {
+				top: 1500,
+				left: 0,
+				width: 100,
+				height: 40
+			});
+
+			const pending = api.scrollTo(target);
+
+			frames.at(-1)?.(100);
+
+			expect(scrollSpy).toHaveBeenCalledWith(
+				expect.objectContaining({
+					behavior: 'instant'
+				})
+			);
+
+			/** First frame advances immediately instead of issuing a zero-delta scroll. */
+			expect(readScrollTop(scrollSpy.mock.calls[0])).toBeGreaterThan(0);
+
+			frames.at(-1)?.(450);
+
+			await pending;
 		});
 
 		it('should not scroll when target and tooltip both fit the viewport', async () => {

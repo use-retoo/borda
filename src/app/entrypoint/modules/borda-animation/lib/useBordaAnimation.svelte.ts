@@ -1,3 +1,4 @@
+import { resolveScrollCssEasing } from '@/shared/lib/scroll-easing';
 import { resolveIsAnimationEnabled } from '@/shared/utils';
 
 import { DEFAULT_OVERLAY_ANIMATION, DEFAULT_TOOLTIP_ANIMATION } from '../constants';
@@ -19,9 +20,13 @@ import type {
 export default function useBordaAnimation(config: UseBordaConfigReturns): UseBordaAnimationReturns {
 	const animation = $derived(config.getConfig().animation);
 
+	const scroll = $derived(config.getConfig().scroll);
+
 	const overrides: Partial<BordaAnimationConfig> = $derived(animation ? animation : {});
 
 	const isEnabled = $derived(resolveIsAnimationEnabled(animation));
+
+	const scrollOverlayDefaults = $derived(resolveScrollOverlayDefaults());
 
 	const tooltip: BordaTooltipAnimation = $derived({
 		...DEFAULT_TOOLTIP_ANIMATION,
@@ -29,9 +34,23 @@ export default function useBordaAnimation(config: UseBordaConfigReturns): UseBor
 	});
 
 	const overlay: BordaOverlayAnimation = $derived({
-		...DEFAULT_OVERLAY_ANIMATION,
+		...scrollOverlayDefaults,
 		...(overrides.overlay ?? {})
 	});
+
+	/** Aligns default spotlight duration and easing with active page scroll when not explicitly overridden. */
+	function resolveScrollOverlayDefaults(): BordaOverlayAnimation {
+		if (!scroll) return DEFAULT_OVERLAY_ANIMATION;
+
+		const scrollDuration = scroll.duration;
+		const transitionDuration =
+			scrollDuration !== undefined && scrollDuration > 0
+				? scrollDuration
+				: DEFAULT_OVERLAY_ANIMATION.transitionDuration;
+		const easing = resolveScrollCssEasing(scroll.easing) ?? DEFAULT_OVERLAY_ANIMATION.easing;
+
+		return { transitionDuration, easing };
+	}
 
 	function apply() {
 		if (animation === false) return;

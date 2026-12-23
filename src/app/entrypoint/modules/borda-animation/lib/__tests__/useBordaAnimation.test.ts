@@ -3,6 +3,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 
 import { useBordaConfig } from '@/app/entrypoint';
 import { AnimationEffect } from '@/shared/enums';
+import { BordaScrollEasingName, SCROLL_CSS_EASINGS } from '@/shared/lib/scroll-easing';
 
 import { useBordaAnimation } from '../';
 import { DEFAULT_OVERLAY_ANIMATION, DEFAULT_TOOLTIP_ANIMATION } from '../../constants';
@@ -147,6 +148,30 @@ describe('useBordaAnimation', () => {
 			expect(api.tooltip.enter).toBe(AnimationEffect.SCALE);
 			expect(api.tooltip.exit).toBe(DEFAULT_TOOLTIP_ANIMATION.exit);
 			expect(api.tooltip.enterDuration).toBe(DEFAULT_TOOLTIP_ANIMATION.enterDuration);
+		});
+
+		it('should align default overlay duration and easing with active scroll config unless overridden', () => {
+			const syncedConfig = useBordaConfig({
+				steps: [],
+				scroll: { duration: 450, easing: BordaScrollEasingName.EASE_OUT }
+			});
+			const overriddenConfig = useBordaConfig({
+				steps: [],
+				scroll: { duration: 450, easing: BordaScrollEasingName.EASE_OUT },
+				animation: { overlay: { transitionDuration: 250, easing: 'linear' } }
+			});
+
+			const synced = useBordaAnimation(syncedConfig);
+			const overridden = useBordaAnimation(overriddenConfig);
+
+			expect(synced.api.overlay).toEqual({
+				transitionDuration: 450,
+				easing: SCROLL_CSS_EASINGS[BordaScrollEasingName.EASE_OUT]
+			});
+			expect(overridden.api.overlay).toEqual({
+				transitionDuration: 250,
+				easing: 'linear'
+			});
 		});
 	});
 

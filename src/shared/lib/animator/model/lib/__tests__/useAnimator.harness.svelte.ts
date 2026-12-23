@@ -22,11 +22,11 @@ export function runAnimator(options: AnimatorHarnessOptions): AnimatorHarness {
 
 	const cleanup = $effect.root(() => {
 		state.animator = useAnimator({
-			getIsHidden: () => isHidden,
 			getIsAnimated: () => isAnimated,
 			getIsEnterAnimated: isEnterAnimated !== undefined ? () => isEnterAnimated : undefined,
 			getIsExitAnimated: isExitAnimated !== undefined ? () => isExitAnimated : undefined,
-			classNames
+			getIsHidden: () => isHidden,
+			classNames: classNames
 		});
 	});
 

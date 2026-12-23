@@ -12,5 +12,14 @@ export const BUILTIN_EASINGS: Record<BordaScrollEasingName, BordaScrollEasingFn>
 		progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2
 };
 
+/** CSS timing-function equivalents matching {@link BUILTIN_EASINGS} velocity curves. */
+export const SCROLL_CSS_EASINGS: Record<BordaScrollEasingName, string> = {
+	[BordaScrollEasingName.LINEAR]: 'linear',
+	[BordaScrollEasingName.EASE]: 'cubic-bezier(0.3333, 0, 0.6667, 1)',
+	[BordaScrollEasingName.EASE_IN]: 'cubic-bezier(0.3333, 0, 0.6667, 0.3333)',
+	[BordaScrollEasingName.EASE_OUT]: 'cubic-bezier(0.3333, 0.6667, 0.6667, 1)',
+	[BordaScrollEasingName.EASE_IN_OUT]: 'cubic-bezier(0.45, 0, 0.55, 1)'
+};
+
 /** Fallback easing used when an unknown name is provided to {@link useScrollEasing}. */
 export const DEFAULT_SCROLL_EASING_NAME = BordaScrollEasingName.EASE_IN_OUT;
