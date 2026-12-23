@@ -106,6 +106,45 @@ describe('BordaTourOverlay', () => {
 	});
 
 	describe('animation', () => {
+		it('applies the animated modifier class by default', () => {
+			const { container } = render(BordaTourOverlay);
+
+			expect(container.querySelector('.rb-tour-overlay')).toHaveClass('rb-tour-overlay--animated');
+		});
+
+		it('omits the animated modifier class when animation is false', () => {
+			const { container } = render(BordaTourOverlay, {
+				props: { animation: false }
+			});
+
+			expect(container.querySelector('.rb-tour-overlay')).not.toHaveClass(
+				'rb-tour-overlay--animated'
+			);
+		});
+
+		it('omits the animated modifier class when isAnimated is false', () => {
+			const { container } = render(BordaTourOverlay, {
+				props: { isAnimated: false }
+			});
+
+			expect(container.querySelector('.rb-tour-overlay')).not.toHaveClass(
+				'rb-tour-overlay--animated'
+			);
+		});
+
+		it('keeps the animated entrance modifier when transitionDuration is 0', () => {
+			const { container } = render(BordaTourOverlay, {
+				props: {
+					animation: {
+						transitionDuration: 0,
+						easing: 'linear'
+					}
+				}
+			});
+
+			expect(container.querySelector('.rb-tour-overlay')).toHaveClass('rb-tour-overlay--animated');
+		});
+
 		it('forwards animation CSS custom properties to the backdrop', () => {
 			const { container } = render(BordaTourOverlay, {
 				props: {

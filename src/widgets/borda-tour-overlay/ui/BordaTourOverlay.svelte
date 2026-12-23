@@ -16,10 +16,10 @@
 	let {
 		id,
 		targetElement = null,
-		borderRadius = 8,
 		padding = 12,
-		animation,
+		borderRadius = 8,
 		isAnimated = true,
+		animation,
 		hasCloseOnBackdropClick = false,
 		aria = { ariaLabel: 'Close' },
 		customClasses,
@@ -33,6 +33,8 @@
 
 	let backdropElement: SVGPathElement | null = $state(null);
 
+	let isEnterSettled = $state(false);
+
 	const overlay = useOverlay({
 		getTargetElement: () => targetElement,
 		getOverlayElement: () => rootElement,
@@ -42,9 +44,14 @@
 		getIsAnimated: () => isOverlayAnimated
 	});
 
-	const isOverlayAnimated = $derived(
-		isAnimated && animation !== false && (animation ? animation.transitionDuration > 0 : true)
-	);
+	/** Enables the initial backdrop fade-in animation on mount when animations are active. */
+	const isEnterAnimated = $derived(isAnimated && animation !== false);
+
+	/** Whether spotlight transitions between targets have a non-zero duration. */
+	const isTransitionAnimated = $derived(!animation || animation.transitionDuration > 0);
+
+	/** Enables smooth spotlight morphing between targets when both animations and duration are active. */
+	const isOverlayAnimated = $derived(isEnterAnimated && isTransitionAnimated);
 
 	const activeAnimation = $derived.by(() => {
 		if (!animation) {
@@ -60,7 +67,15 @@
 		};
 	});
 
-	const rootClasses = $derived(['rb-tour-overlay', customClasses?.root]);
+	const overlayViewBox = $derived(
+		overlay.width > 0 && overlay.height > 0 ? `0 0 ${overlay.width} ${overlay.height}` : undefined
+	);
+
+	const rootClasses = $derived([
+		'rb-tour-overlay',
+		isEnterAnimated && !isEnterSettled && 'rb-tour-overlay--animated',
+		customClasses?.root
+	]);
 
 	const rootStyles = $derived(formatComponentStyles(customStyles?.root));
 
@@ -71,6 +86,13 @@
 	]);
 
 	const backdropStyles = $derived(formatComponentStyles(customStyles?.backdrop));
+
+	/** Releases the mount fade-in modifier once the entrance animation completes. */
+	function handleAnimationEnd(event: AnimationEvent) {
+		if (event.target !== rootElement) return;
+
+		isEnterSettled = true;
+	}
 
 	/** Clears the transitioning modifier once the CSS `d` transition finishes or cancels. */
 	function handleTransitionEnd(event: TransitionEvent) {
@@ -124,6 +146,8 @@
 	style:position={overlay.cssPosition}
 	style:width="{overlay.width}px"
 	style:height="{overlay.height}px"
+	viewBox={overlayViewBox}
+	onanimationend={handleAnimationEnd}
 	xmlns="http://www.w3.org/2000/svg"
 	preserveAspectRatio="none"
 	role="button"
