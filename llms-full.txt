@@ -148,7 +148,7 @@ See the **Basic Setup** example for a complete onboarding flow with multiple ste
 
 ## Bundle size
 
-The production bundle weighs **\~46 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
+The production bundle weighs **\~51 KB gzipped** (JS + CSS combined). Zero runtime dependencies — nothing is loaded beyond the assets you provide.
 
 ::div{#bundle-callout}
   :::callout
@@ -1258,18 +1258,22 @@ Borda supports configurable animations for tooltip enter/exit and overlay spotli
 
 ## Config
 
-| Property                     | Type                     | Default        | Description                                             |
-| ---------------------------- | ------------------------ | -------------- | ------------------------------------------------------- |
-| `isEnabled`                  | `boolean`                | `true`         | Master switch for all animations                        |
-| `tooltip.enter`              | `AnimationEffect`        | `FADE`         | Tooltip enter effect                                    |
-| `tooltip.exit`               | `AnimationEffect`        | `FADE`         | Tooltip exit effect                                     |
-| `tooltip.enterDuration`      | `number`                 | `200`          | Enter animation duration in ms                          |
-| `tooltip.exitDuration`       | `number`                 | `150`          | Exit animation duration in ms                           |
-| `tooltip.easing`             | `string`                 | `ease-out`     | CSS easing function                                     |
-| `tooltip.appearance`         | `BordaScrollAppearance`  | `AFTER_SCROLL` | When to reveal the tooltip relative to scroll animation |
-| `tooltip.transition`         | `BordaTooltipTransition` | `FADE`         | How the tooltip moves between steps                     |
-| `overlay.transitionDuration` | `number`                 | `350`          | Spotlight transition duration between steps             |
-| `overlay.easing`             | `string`                 | `ease-in-out`  | CSS easing for spotlight movement                       |
+| Property                     | Type                     | Default                             | Description                                                                                  |
+| ---------------------------- | ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `isEnabled`                  | `boolean`                | `true`                              | Master switch for all animations                                                             |
+| `tooltip.enter`              | `AnimationEffect`        | `FADE`                              | Tooltip enter effect                                                                         |
+| `tooltip.exit`               | `AnimationEffect`        | `FADE`                              | Tooltip exit effect                                                                          |
+| `tooltip.enterDuration`      | `number`                 | `220`                               | Enter animation duration in ms                                                               |
+| `tooltip.exitDuration`       | `number`                 | `130`                               | Exit animation duration in ms                                                                |
+| `tooltip.easing`             | `string`                 | `cubic-bezier(0.22, 0.61, 0.36, 1)` | CSS easing function                                                                          |
+| `tooltip.appearance`         | `BordaScrollAppearance`  | `AFTER_SCROLL`                      | When to reveal the tooltip relative to scroll animation                                      |
+| `tooltip.transition`         | `BordaTooltipTransition` | `FADE`                              | How the tooltip moves between steps                                                          |
+| `overlay.transitionDuration` | `number`                 | `400`                               | Spotlight transition duration between steps (syncs with `scroll.duration` unless overridden) |
+| `overlay.easing`             | `string`                 | `cubic-bezier(0.45, 0, 0.55, 1)`    | CSS easing for spotlight movement (syncs with `scroll.easing` unless overridden)             |
+
+::callout{color="info"}
+When `animation.overlay` is not explicitly overridden, overlay spotlight morphing and tooltip `GLIDE` transitions automatically adopt the active `scroll.duration` and `scroll.easing` curve so scrolling, spotlight cutout, and tooltip stay in lockstep.
+::
 
 ## Tooltip transition
 
@@ -1629,9 +1633,12 @@ Visual appearance is fully customizable through CSS custom properties defined on
 
 ## Container
 
-| Variable                 | Default |
-| ------------------------ | ------- |
-| `--rb-container-z-index` | `10`    |
+| Variable                                | Default                            |
+| --------------------------------------- | ---------------------------------- |
+| `--rb-container-animation-in-duration`  | `260ms`                            |
+| `--rb-container-animation-out-duration` | `220ms`                            |
+| `--rb-container-animation-easing`       | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
+| `--rb-container-z-index`                | `10`                               |
 
 ## Tour overlay
 
@@ -1639,8 +1646,10 @@ Visual appearance is fully customizable through CSS custom properties defined on
 | --------------------------------------- | ---------------------------------- |
 | `--rb-tour-overlay-background`          | `rgba(0, 0, 0, 0.45)`              |
 | `--rb-tour-overlay-z-index`             | `1000`                             |
-| `--rb-tour-overlay-transition-duration` | `350ms`                            |
-| `--rb-tour-overlay-transition-easing`   | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
+| `--rb-tour-overlay-animation-duration`  | `220ms`                            |
+| `--rb-tour-overlay-animation-easing`    | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
+| `--rb-tour-overlay-transition-duration` | `400ms`                            |
+| `--rb-tour-overlay-transition-easing`   | `cubic-bezier(0.45, 0, 0.55, 1)`   |
 
 ## Tour tooltip
 
@@ -1650,6 +1659,7 @@ Visual appearance is fully customizable through CSS custom properties defined on
 | `--rb-tour-tooltip-border`             | `1px solid rgba(17, 17, 17, 0.06)` |
 | `--rb-tour-tooltip-border-radius`      | `14px`                             |
 | `--rb-tour-tooltip-shadow`             | `0 4px 16px rgba(0, 0, 0, 0.08)`   |
+| `--rb-tour-tooltip-viewport-offset`    | `32px`                             |
 | `--rb-tour-tooltip-z-index`            | `1010`                             |
 | `--rb-tour-tooltip-max-width-xs`       | `280px`                            |
 | `--rb-tour-tooltip-max-width-sm`       | `320px`                            |
@@ -1716,12 +1726,14 @@ Visual appearance is fully customizable through CSS custom properties defined on
 
 ### Animation
 
-| Variable                               | Default                        |
-| -------------------------------------- | ------------------------------ |
-| `--rb-tour-tooltip-animation-duration` | `200ms`                        |
-| `--rb-tour-tooltip-animation-easing`   | `ease-out`                     |
-| `--rb-tour-tooltip-glide-duration`     | `300ms`                        |
-| `--rb-tour-tooltip-glide-easing`       | `cubic-bezier(0.4, 0, 0.2, 1)` |
+| Variable                                   | Default                             |
+| ------------------------------------------ | ----------------------------------- |
+| `--rb-tour-tooltip-animation-duration`     | `220ms`                             |
+| `--rb-tour-tooltip-animation-easing`       | `cubic-bezier(0.22, 0.61, 0.36, 1)` |
+| `--rb-tour-tooltip-animation-scale`        | `0.96`                              |
+| `--rb-tour-tooltip-animation-slide-offset` | `6px`                               |
+| `--rb-tour-tooltip-glide-duration`         | `400ms`                             |
+| `--rb-tour-tooltip-glide-easing`           | `cubic-bezier(0.45, 0, 0.55, 1)`    |
 
 ## Tour progress
 
@@ -1882,6 +1894,9 @@ All CSS custom properties with their default values:
 ```css
 .rb {
   /* Container */
+  --rb-container-animation-in-duration: 260ms;
+  --rb-container-animation-out-duration: 220ms;
+  --rb-container-animation-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
   --rb-container-z-index: 10;
 
   /* Button (shared) */
@@ -1964,8 +1979,10 @@ All CSS custom properties with their default values:
   /* Tour overlay */
   --rb-tour-overlay-background: rgba(0, 0, 0, 0.45);
   --rb-tour-overlay-z-index: 1000;
-  --rb-tour-overlay-transition-duration: 350ms;
-  --rb-tour-overlay-transition-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --rb-tour-overlay-animation-duration: 220ms;
+  --rb-tour-overlay-animation-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --rb-tour-overlay-transition-duration: 400ms;
+  --rb-tour-overlay-transition-easing: cubic-bezier(0.45, 0, 0.55, 1);
 
   /* Tour progress */
   --rb-tour-progress-dot-size: 6px;
@@ -2049,11 +2066,14 @@ All CSS custom properties with their default values:
   --rb-tour-tooltip-description-line-height: 1.5;
   --rb-tour-tooltip-description-color: rgba(17, 17, 17, 0.62);
   --rb-tour-tooltip-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --rb-tour-tooltip-viewport-offset: 32px;
   --rb-tour-tooltip-z-index: 1010;
-  --rb-tour-tooltip-animation-duration: 200ms;
-  --rb-tour-tooltip-animation-easing: ease-out;
-  --rb-tour-tooltip-glide-duration: 300ms;
-  --rb-tour-tooltip-glide-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --rb-tour-tooltip-animation-duration: 220ms;
+  --rb-tour-tooltip-animation-easing: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --rb-tour-tooltip-animation-scale: 0.96;
+  --rb-tour-tooltip-animation-slide-offset: 6px;
+  --rb-tour-tooltip-glide-duration: 400ms;
+  --rb-tour-tooltip-glide-easing: cubic-bezier(0.45, 0, 0.55, 1);
 
   /* Image */
   --rb-image-width: 100%;
@@ -5957,22 +5977,22 @@ For SSR or prerendering scenarios, Borda requires Node.js 16.0 or later. The Com
 
 # Bundle Size
 
-The production bundle (minified JS + CSS) weighs **\~46 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
+The production bundle (minified JS + CSS) weighs **\~51 KB gzipped**. Borda has no runtime dependencies and loads nothing beyond the assets you provide.
 
 ## Distribution files
 
 Each module format ships in two variants: a minified production build and an unminified development build with readable code and comments.
 
-| File               | Format         | Raw       | Gzip     |
-| ------------------ | -------------- | --------- | -------- |
-| `borda.min.es.js`  | ES Module      | 150.47 KB | 42.28 KB |
-| `borda.min.umd.js` | UMD            | 156.05 KB | 42.69 KB |
-| `borda.min.cjs.js` | CommonJS       | 150.81 KB | 42.32 KB |
-| `borda.es.js`      | ES Module      | 388.61 KB | 95.15 KB |
-| `borda.umd.js`     | UMD            | 401.17 KB | 96.00 KB |
-| `borda.cjs.js`     | CommonJS       | 389.82 KB | 95.31 KB |
-| `borda.min.css`    | CSS (minified) | 25.50 KB  | 3.99 KB  |
-| `borda.css`        | CSS            | 28.53 KB  | 4.18 KB  |
+| File               | Format         | Raw       | Gzip      |
+| ------------------ | -------------- | --------- | --------- |
+| `borda.min.es.js`  | ES Module      | 165.71 KB | 46.37 KB  |
+| `borda.min.umd.js` | UMD            | 171.91 KB | 46.78 KB  |
+| `borda.min.cjs.js` | CommonJS       | 166.07 KB | 46.40 KB  |
+| `borda.es.js`      | ES Module      | 417.50 KB | 101.57 KB |
+| `borda.umd.js`     | UMD            | 430.95 KB | 102.59 KB |
+| `borda.cjs.js`     | CommonJS       | 418.74 KB | 101.73 KB |
+| `borda.min.css`    | CSS (minified) | 27.29 KB  | 4.19 KB   |
+| `borda.css`        | CSS            | 30.45 KB  | 4.38 KB   |
 
 ## Tree-shaking
 

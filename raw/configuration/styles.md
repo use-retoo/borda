@@ -23,6 +23,48 @@ Visual appearance is fully customizable through CSS custom properties defined on
   <tr>
     <td>
       <code>
+        --rb-container-animation-in-duration
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        260ms
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-container-animation-out-duration
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        220ms
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-container-animation-easing
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        cubic-bezier(0.25, 0.1, 0.25, 1)
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
         --rb-container-z-index
       </code>
     </td>
@@ -83,13 +125,41 @@ Visual appearance is fully customizable through CSS custom properties defined on
   <tr>
     <td>
       <code>
+        --rb-tour-overlay-animation-duration
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        220ms
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-overlay-animation-easing
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        cubic-bezier(0.25, 0.1, 0.25, 1)
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
         --rb-tour-overlay-transition-duration
       </code>
     </td>
     
     <td>
       <code>
-        350ms
+        400ms
       </code>
     </td>
   </tr>
@@ -103,7 +173,7 @@ Visual appearance is fully customizable through CSS custom properties defined on
     
     <td>
       <code>
-        cubic-bezier(0.25, 0.1, 0.25, 1)
+        cubic-bezier(0.45, 0, 0.55, 1)
       </code>
     </td>
   </tr>
@@ -178,6 +248,20 @@ Visual appearance is fully customizable through CSS custom properties defined on
     <td>
       <code>
         0 4px 16px rgba(0, 0, 0, 0.08)
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-viewport-offset
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        32px
       </code>
     </td>
   </tr>
@@ -935,7 +1019,7 @@ Visual appearance is fully customizable through CSS custom properties defined on
     
     <td>
       <code>
-        200ms
+        220ms
       </code>
     </td>
   </tr>
@@ -949,7 +1033,35 @@ Visual appearance is fully customizable through CSS custom properties defined on
     
     <td>
       <code>
-        ease-out
+        cubic-bezier(0.22, 0.61, 0.36, 1)
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-animation-scale
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        0.96
+      </code>
+    </td>
+  </tr>
+  
+  <tr>
+    <td>
+      <code>
+        --rb-tour-tooltip-animation-slide-offset
+      </code>
+    </td>
+    
+    <td>
+      <code>
+        6px
       </code>
     </td>
   </tr>
@@ -963,7 +1075,7 @@ Visual appearance is fully customizable through CSS custom properties defined on
     
     <td>
       <code>
-        300ms
+        400ms
       </code>
     </td>
   </tr>
@@ -977,7 +1089,7 @@ Visual appearance is fully customizable through CSS custom properties defined on
     
     <td>
       <code>
-        cubic-bezier(0.4, 0, 0.2, 1)
+        cubic-bezier(0.45, 0, 0.55, 1)
       </code>
     </td>
   </tr>
@@ -2573,6 +2685,9 @@ All CSS custom properties with their default values:
 ```css
 .rb {
   /* Container */
+  --rb-container-animation-in-duration: 260ms;
+  --rb-container-animation-out-duration: 220ms;
+  --rb-container-animation-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
   --rb-container-z-index: 10;
 
   /* Button (shared) */
@@ -2655,8 +2770,10 @@ All CSS custom properties with their default values:
   /* Tour overlay */
   --rb-tour-overlay-background: rgba(0, 0, 0, 0.45);
   --rb-tour-overlay-z-index: 1000;
-  --rb-tour-overlay-transition-duration: 350ms;
-  --rb-tour-overlay-transition-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --rb-tour-overlay-animation-duration: 220ms;
+  --rb-tour-overlay-animation-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --rb-tour-overlay-transition-duration: 400ms;
+  --rb-tour-overlay-transition-easing: cubic-bezier(0.45, 0, 0.55, 1);
 
   /* Tour progress */
   --rb-tour-progress-dot-size: 6px;
@@ -2740,11 +2857,14 @@ All CSS custom properties with their default values:
   --rb-tour-tooltip-description-line-height: 1.5;
   --rb-tour-tooltip-description-color: rgba(17, 17, 17, 0.62);
   --rb-tour-tooltip-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --rb-tour-tooltip-viewport-offset: 32px;
   --rb-tour-tooltip-z-index: 1010;
-  --rb-tour-tooltip-animation-duration: 200ms;
-  --rb-tour-tooltip-animation-easing: ease-out;
-  --rb-tour-tooltip-glide-duration: 300ms;
-  --rb-tour-tooltip-glide-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --rb-tour-tooltip-animation-duration: 220ms;
+  --rb-tour-tooltip-animation-easing: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --rb-tour-tooltip-animation-scale: 0.96;
+  --rb-tour-tooltip-animation-slide-offset: 6px;
+  --rb-tour-tooltip-glide-duration: 400ms;
+  --rb-tour-tooltip-glide-easing: cubic-bezier(0.45, 0, 0.55, 1);
 
   /* Image */
   --rb-image-width: 100%;

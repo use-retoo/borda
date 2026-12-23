@@ -119,7 +119,7 @@ Borda supports configurable animations for tooltip enter/exit and overlay spotli
     
     <td>
       <code>
-        200
+        220
       </code>
     </td>
     
@@ -143,7 +143,7 @@ Borda supports configurable animations for tooltip enter/exit and overlay spotli
     
     <td>
       <code>
-        150
+        130
       </code>
     </td>
     
@@ -167,7 +167,7 @@ Borda supports configurable animations for tooltip enter/exit and overlay spotli
     
     <td>
       <code>
-        ease-out
+        cubic-bezier(0.22, 0.61, 0.36, 1)
       </code>
     </td>
     
@@ -239,12 +239,16 @@ Borda supports configurable animations for tooltip enter/exit and overlay spotli
     
     <td>
       <code>
-        350
+        400
       </code>
     </td>
     
     <td>
-      Spotlight transition duration between steps
+      Spotlight transition duration between steps (syncs with <code>
+        scroll.duration
+      </code>
+      
+       unless overridden)
     </td>
   </tr>
   
@@ -263,16 +267,26 @@ Borda supports configurable animations for tooltip enter/exit and overlay spotli
     
     <td>
       <code>
-        ease-in-out
+        cubic-bezier(0.45, 0, 0.55, 1)
       </code>
     </td>
     
     <td>
-      CSS easing for spotlight movement
+      CSS easing for spotlight movement (syncs with <code>
+        scroll.easing
+      </code>
+      
+       unless overridden)
     </td>
   </tr>
 </tbody>
 </table>
+
+<callout color="info">
+
+When `animation.overlay` is not explicitly overridden, overlay spotlight morphing and tooltip `GLIDE` transitions automatically adopt the active `scroll.duration` and `scroll.easing` curve so scrolling, spotlight cutout, and tooltip stay in lockstep.
+
+</callout>
 
 ## Tooltip transition
 
