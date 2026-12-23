@@ -139,6 +139,23 @@ describe('useTooltipLayout', () => {
 
 			expect(result.placement).toBe(ComponentPlacement.TOP_CENTER);
 		});
+
+		it('should evaluate off-screen targets at their post-scroll centered viewport position without false vertical flip', () => {
+			const result = useTooltipLayout({
+				target: createTarget({ left: 400, top: 1400, width: 100, height: 50 }),
+				tooltip: createTooltip({ width: 200, height: 80 }),
+				placement: ComponentPlacement.BOTTOM_CENTER,
+				offset: 8,
+				margin: 8,
+				padding: 0,
+				autoPlacement: true,
+				arrowSide: null,
+				viewport: VIEWPORT
+			});
+
+			expect(result.placement).toBe(ComponentPlacement.BOTTOM_CENTER);
+			expect(result.position).toEqual({ top: 1458, left: 350 });
+		});
 	});
 
 	describe('shift', () => {

@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { AnimationEffect, ComponentPlacement, ComponentSize } from '@/shared/enums';
+	import { ComponentPlacement, ComponentSize } from '@/shared/enums';
 	import { useAnimator } from '@/shared/lib/animator';
 	import { useSwipeTouch } from '@/shared/lib/swipe-touch';
 	import { formatComponentStyles } from '@/shared/utils';
 
 	import { useTooltipArrow, useTooltipGlide, useTooltipPosition } from '../model';
+	import { getTooltipAnimationClassName, isTooltipEffectAnimated } from '../model/utils';
 
 	import type {
 		BordaTourTooltipElements,
@@ -21,19 +22,19 @@
 		size = ComponentSize.MD,
 		placement = ComponentPlacement.BOTTOM_START,
 		targetElement = null,
-		arrow,
-		aria,
 		offset = 12,
 		margin = 8,
 		padding = 12,
+		arrow,
+		animation = false,
 		autoPlacement = true,
+		isHidden = false,
+		hasGlide = false,
+		hasSwipeControl = true,
+		aria,
 		customClasses,
 		customStyles,
 		customHtml,
-		isHidden = false,
-		hasGlide = false,
-		animation = false,
-		hasSwipeControl = true,
 		image,
 		close,
 		skip,
@@ -46,6 +47,13 @@
 
 	let rootElement: HTMLDivElement | null = $state(null);
 
+	/**
+	 * Flips true once the exit animation's `animationend` fires so the tooltip
+	 * switches cleanly to `rb-tour-tooltip--hidden` (`visibility: hidden`) while
+	 * waiting for scroll/overlay transitions instead of keeping `--anim-out` mounted.
+	 */
+	let isExitSettled = $state(false);
+
 	const tooltipPosition = useTooltipPosition({
 		getTargetElement: () => targetElement,
 		getTooltipElement: () => rootElement,
@@ -53,8 +61,8 @@
 		getOffset: () => offset,
 		getMargin: () => margin,
 		getPadding: () => padding,
-		getArrow: () => arrow,
 		getAutoPlacement: () => autoPlacement,
+		getArrow: () => arrow,
 		getIsHidden: () => isHidden
 	});
 
@@ -77,8 +85,8 @@
 
 	const animator = useAnimator({
 		getIsAnimated: () => isAnimated,
-		getIsEnterAnimated: () => hasEnterAnimation,
-		getIsExitAnimated: () => hasExitAnimation,
+		getIsEnterAnimated: () => isEnterAnimated,
+		getIsExitAnimated: () => isExitAnimated,
 		getIsHidden: () => isHidden,
 		classNames: {
 			hidden: 'rb-tour-tooltip--hidden',
@@ -89,16 +97,20 @@
 
 	const isAnimated = $derived(animation !== false);
 
-	const hasEnterAnimation = $derived(
-		animation !== false && animation.enter !== AnimationEffect.NONE && animation.enterDuration > 0
+	const isEnterAnimated = $derived(
+		animation !== false && isTooltipEffectAnimated(animation.enter, animation.enterDuration)
 	);
 
-	const hasExitAnimation = $derived(
-		animation !== false && animation.exit !== AnimationEffect.NONE && animation.exitDuration > 0
+	const isExitEffectAnimated = $derived(
+		animation !== false && isTooltipEffectAnimated(animation.exit, animation.exitDuration)
 	);
+
+	const isSettledHidden = $derived(isHidden && isExitSettled);
+
+	const isExitAnimated = $derived(isExitEffectAnimated && !isExitSettled);
 
 	const activeAnimation = $derived.by(() => {
-		if (!animation) {
+		if (!animation || isSettledHidden) {
 			return {
 				duration: undefined,
 				easing: undefined,
@@ -112,7 +124,7 @@
 		return {
 			duration: `${duration}ms`,
 			easing: animation.easing,
-			className: getAnimationClassName(effect)
+			className: getTooltipAnimationClassName(effect)
 		};
 	});
 
@@ -139,20 +151,18 @@
 
 	const descriptionStyles = $derived(formatComponentStyles(customStyles?.description));
 
-	/** Resolves the modifier class for a tooltip animation effect, omitting it for `none`. */
-	function getAnimationClassName(effect: AnimationEffect): string | null {
-		if (effect === AnimationEffect.NONE) return null;
-
-		return `rb-tour-tooltip--anim-${effect}`;
-	}
-
 	/** Fires `onExitComplete` once the fade/scale/slide-out animation has fully settled to hidden. */
 	function handleAnimationEnd(event: AnimationEvent) {
-		if (event.target !== rootElement) return;
-
-		if (animator.hasHiddenAnimation && event.animationName.endsWith('-out')) {
-			onExitComplete?.();
+		if (event.target !== rootElement) {
+			return;
 		}
+
+		if (!animator.hasHiddenAnimation || !event.animationName.endsWith('-out')) {
+			return;
+		}
+
+		isExitSettled = true;
+		onExitComplete?.();
 	}
 
 	export function getElements(): BordaTourTooltipElements {
@@ -175,6 +185,13 @@
 			height: rootElement.offsetHeight
 		};
 	}
+
+	/** Resets the exit-settled latch before paint whenever the tooltip becomes visible again. */
+	$effect.pre(() => {
+		if (!isHidden) {
+			isExitSettled = false;
+		}
+	});
 </script>
 
 <div
