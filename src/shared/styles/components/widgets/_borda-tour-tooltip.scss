@@ -75,7 +75,7 @@ $rb-tour-tooltip-description-font-sizes: (
 @keyframes rb-tt-scale-in {
 	from {
 		opacity: 0;
-		transform: scale(0.92);
+		transform: scale(var(--rb-tour-tooltip-animation-scale));
 	}
 	to {
 		opacity: 1;
@@ -90,14 +90,14 @@ $rb-tour-tooltip-description-font-sizes: (
 	}
 	to {
 		opacity: 0;
-		transform: scale(0.92);
+		transform: scale(var(--rb-tour-tooltip-animation-scale));
 	}
 }
 
 @keyframes rb-tt-slide-in {
 	from {
 		opacity: 0;
-		transform: translateY(8px);
+		transform: translateY(var(--rb-tour-tooltip-animation-slide-offset));
 	}
 	to {
 		opacity: 1;
@@ -112,7 +112,7 @@ $rb-tour-tooltip-description-font-sizes: (
 	}
 	to {
 		opacity: 0;
-		transform: translateY(8px);
+		transform: translateY(var(--rb-tour-tooltip-animation-slide-offset));
 	}
 }
 
@@ -146,12 +146,16 @@ $rb-tour-tooltip-description-font-sizes: (
 		&.rb-tour-tooltip--#{$size-name} {
 			$max-width: map.get($rb-tour-tooltip-max-widths, $size-name);
 
-			max-width: min(#{$max-width}, calc(100vw - 32px));
-			min-width: min(#{$min-width}, min(#{$max-width}, calc(100vw - 32px)));
+			max-width: min(#{$max-width}, calc(100vw - var(--rb-tour-tooltip-viewport-offset)));
+			min-width: min(
+				#{$min-width},
+				min(#{$max-width}, calc(100vw - var(--rb-tour-tooltip-viewport-offset)))
+			);
 		}
 	}
 
 	&--hidden {
+		opacity: 0;
 		visibility: hidden;
 		pointer-events: none;
 	}
@@ -169,12 +173,12 @@ $rb-tour-tooltip-description-font-sizes: (
 	&--anim-fade {
 		&.rb-tour-tooltip--anim-in {
 			animation: rb-tt-fade-in var(--rb-tour-tooltip-animation-duration)
-				var(--rb-tour-tooltip-animation-easing) forwards;
+				var(--rb-tour-tooltip-animation-easing) both;
 		}
 
 		&.rb-tour-tooltip--anim-out {
 			animation: rb-tt-fade-out var(--rb-tour-tooltip-animation-duration)
-				var(--rb-tour-tooltip-animation-easing) forwards;
+				var(--rb-tour-tooltip-animation-easing) both;
 		}
 	}
 
@@ -183,24 +187,24 @@ $rb-tour-tooltip-description-font-sizes: (
 
 		&.rb-tour-tooltip--anim-in {
 			animation: rb-tt-scale-in var(--rb-tour-tooltip-animation-duration)
-				var(--rb-tour-tooltip-animation-easing) forwards;
+				var(--rb-tour-tooltip-animation-easing) both;
 		}
 
 		&.rb-tour-tooltip--anim-out {
 			animation: rb-tt-scale-out var(--rb-tour-tooltip-animation-duration)
-				var(--rb-tour-tooltip-animation-easing) forwards;
+				var(--rb-tour-tooltip-animation-easing) both;
 		}
 	}
 
 	&--anim-slide {
 		&.rb-tour-tooltip--anim-in {
 			animation: rb-tt-slide-in var(--rb-tour-tooltip-animation-duration)
-				var(--rb-tour-tooltip-animation-easing) forwards;
+				var(--rb-tour-tooltip-animation-easing) both;
 		}
 
 		&.rb-tour-tooltip--anim-out {
 			animation: rb-tt-slide-out var(--rb-tour-tooltip-animation-duration)
-				var(--rb-tour-tooltip-animation-easing) forwards;
+				var(--rb-tour-tooltip-animation-easing) both;
 		}
 	}
 

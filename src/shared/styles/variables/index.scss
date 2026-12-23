@@ -2,6 +2,9 @@
 
 $variables: (
 	'rb-container': (
+		'animation-in-duration': 260ms,
+		'animation-out-duration': 220ms,
+		'animation-easing': cubic-bezier(0.25, 0.1, 0.25, 1),
 		'z-index': 10
 	),
 
@@ -88,8 +91,10 @@ $variables: (
 	'rb-tour-overlay': (
 		'background': rgba(0, 0, 0, 0.45),
 		'z-index': 1000,
-		'transition-duration': 350ms,
-		'transition-easing': cubic-bezier(0.25, 0.1, 0.25, 1)
+		'animation-duration': 220ms,
+		'animation-easing': cubic-bezier(0.25, 0.1, 0.25, 1),
+		'transition-duration': 400ms,
+		'transition-easing': cubic-bezier(0.45, 0, 0.55, 1)
 	),
 
 	'rb-tour-progress': (
@@ -177,11 +182,14 @@ $variables: (
 		'description-line-height': 1.5,
 		'description-color': rgba(17, 17, 17, 0.62),
 		'shadow': 0 4px 16px rgba(0, 0, 0, 0.08),
+		'viewport-offset': 32px,
 		'z-index': 1010,
-		'animation-duration': 200ms,
-		'animation-easing': ease-out,
-		'glide-duration': 300ms,
-		'glide-easing': cubic-bezier(0.4, 0, 0.2, 1)
+		'animation-duration': 220ms,
+		'animation-easing': cubic-bezier(0.22, 0.61, 0.36, 1),
+		'animation-scale': 0.96,
+		'animation-slide-offset': 6px,
+		'glide-duration': 400ms,
+		'glide-easing': cubic-bezier(0.45, 0, 0.55, 1)
 	),
 
 	'rb-image': (
